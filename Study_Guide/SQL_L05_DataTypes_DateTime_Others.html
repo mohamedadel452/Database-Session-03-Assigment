@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<title>SQL Server درس 5: Data Types التاريخ والأنواع الأخرى</title>
+<style>
+:root{--bg:#f6f7f4;--fg:#1d2327;--mut:#5b6670;--card:#fff;--line:#d9ded8;--acc:#0b6b5c;--warn:#a4440f;--warnbg:#fdf0e6;--code:#10201c;--codefg:#d7efe6;--okbg:#e6f4ef}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--fg:#e4ebe8;--mut:#9aa8a3;--card:#1a2320;--line:#2c3834;--acc:#4fc2a8;--warn:#f0a066;--warnbg:#2b2118;--code:#0b1210;--okbg:#17302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.9 "Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:900px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:1.9rem;line-height:1.4;margin:.2em 0}
+h2{font-size:1.4rem;margin:2.2em 0 .5em;padding-inline-start:12px;border-inline-start:5px solid var(--acc)}
+h3{font-size:1.05rem;margin:1.5em 0 .2em;color:var(--acc)}
+p{margin:.55em 0}.lead{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav a{color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:3px 12px;border-radius:6px;font-size:.88rem}
+pre{direction:ltr;text-align:left;background:var(--code);color:var(--codefg);padding:13px 16px;border-radius:8px;overflow-x:auto;font:13.5px/1.55 Consolas,Menlo,monospace;margin:.6em 0}
+code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,Menlo,monospace;font-size:.9em;background:var(--okbg);padding:1px 6px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.box{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 16px;margin:1em 0}
+.warn{background:var(--warnbg);border-color:var(--warn)}.warn .t{color:var(--warn)}
+.ok{background:var(--okbg);border-color:var(--acc)}
+.tw{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;min-width:540px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 12px;text-align:start;vertical-align:top;font-size:.93rem}
+th{background:var(--okbg)}
+details{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 14px;margin:.5em 0}
+summary{cursor:pointer;color:var(--acc);font-weight:700}
+.dg{direction:ltr;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:.8em 0}
+.dg svg{min-width:700px;width:100%;height:auto;display:block}
+.bx{fill:var(--card);stroke:var(--acc);stroke-width:1.5}.dc{fill:var(--okbg);stroke:var(--acc);stroke-width:1.5}
+.hd{font:700 12.5px Consolas,Menlo,monospace;fill:var(--acc)}.tx{font:11.5px Consolas,Menlo,monospace;fill:var(--fg)}
+.ln{stroke:var(--fg);stroke-width:1.4;fill:none}.ds{stroke-dasharray:5 3}.op{fill:none;stroke:var(--fg)}
+.en{direction:ltr;unicode-bidi:isolate}
+li{margin:.25em 0}
+footer{margin-top:3em;color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1><span class="en" dir="ltr">SQL Server</span>، درس <span class="en" dir="ltr">5: Data Types</span>، التاريخ والوقت والأنواع الأخرى</h1>
+<p class="lead">الدرس بيغطي سلايد 27 و28. جاوب التوقع واشتغل على التمارين، وفي آخر الملف الإجابات.</p>
+<nav><a href="#a">السبب</a><a href="#b">التاريخ</a><a href="#c">توقّع</a><a href="#d">أنواع أخرى</a><a href="#e">التحويل</a><a href="#f">تمرين 1</a><a href="#g">تمرين 2</a><a href="#z">الإجابات</a></nav>
+<h2 id="a">1) السبب</h2>
+<p>تقرير مبيعات شهر يناير كل شهر بيطلع ناقص. ناس بتشتكي إن طلبات آخر يوم مش ظاهرة. بص على الاستعلام ده.</p>
+<pre><code>SELECT * FROM Orders
+WHERE OrderDate BETWEEN '2024-01-01' AND '2024-01-31';</code></pre>
+<p>لو عمود <span class="en" dir="ltr">OrderDate</span> فيه وقت، فكل طلب بعد منتصف ليل يوم 31 مش هيظهر. ده من أكتر الأخطاء تكراراً في التعامل مع التواريخ.</p>
+<h2 id="b">2) الشرح المختصر: التاريخ والوقت</h2>
+<div class="tw"><table>
+<tr><th>النوع</th><th>الحجم</th><th>الدقة</th><th>ملاحظة</th></tr>
+<tr><td><span class="en" dir="ltr">DATE</span></td><td>3 بايت</td><td>يوم</td><td>تاريخ فقط</td></tr>
+<tr><td><span class="en" dir="ltr">TIME</span></td><td>3 إلى 5</td><td>حتى 100 نانو ثانية</td><td>وقت فقط</td></tr>
+<tr><td><span class="en" dir="ltr">SMALLDATETIME</span></td><td>4 بايت</td><td>دقيقة</td><td>قديم</td></tr>
+<tr><td><span class="en" dir="ltr">DATETIME</span></td><td>8 بايت</td><td>حوالي 3 ملي ثانية</td><td>قديم، يبدأ من 1753</td></tr>
+<tr><td><span class="en" dir="ltr">DATETIME2</span></td><td>6 إلى 8</td><td>حتى 100 نانو ثانية</td><td>الاختيار الحديث</td></tr>
+<tr><td><span class="en" dir="ltr">DATETIMEOFFSET</span></td><td>8 إلى 10</td><td>حتى 100 نانو ثانية</td><td>مع فرق التوقيت</td></tr>
+</table></div>
+<p>الدوال اللي بتجيب الوقت الحالي، وكل واحدة ليها استخدامها.</p>
+<pre><code>SELECT GETDATE()        AS LocalOld,     -- DATETIME, server local time
+       SYSDATETIME()    AS LocalNew,     -- DATETIME2, server local time
+       SYSUTCDATETIME() AS UtcNow;       -- DATETIME2, UTC time</code></pre>
+<h2 id="c">3) توقّع قبل ما تكمل</h2>
+<div class="box ok"><p>اكتب ناتج كل استعلام قبل ما تشغله.</p></div>
+<pre><code>-- Q1
+SELECT CAST('2024-01-31 23:59:59.999' AS DATETIME) AS DT;</code></pre>
+<pre><code>-- Q2
+SELECT CAST('2024-01-31 23:59:59.999' AS DATETIME2(3)) AS DT2;</code></pre>
+<pre><code>-- Q3
+SET DATEFORMAT dmy;
+SELECT CAST('2024-03-04' AS DATETIME) AS DT, CAST('2024-03-04' AS DATE) AS D;</code></pre>
+<pre><code>-- Q4
+SELECT TRY_CAST('abc' AS INT) AS Bad, TRY_CAST('123' AS INT) AS Good;</code></pre>
+<h2 id="d">4) الأنواع الأخرى</h2>
+<div class="tw"><table>
+<tr><th>النوع</th><th>الاستخدام</th><th>متى تتجنبه</th></tr>
+<tr><td><span class="en" dir="ltr">BIT</span></td><td>قيمة صح أو غلط</td><td>لما تحتاج أكتر من حالتين</td></tr>
+<tr><td><span class="en" dir="ltr">UNIQUEIDENTIFIER</span></td><td>معرّف فريد عالمياً</td><td>كمفتاح <span class="en" dir="ltr">clustered</span> عشوائي</td></tr>
+<tr><td><span class="en" dir="ltr">VARBINARY</span></td><td>بيانات ثنائية</td><td>ملفات كبيرة جداً</td></tr>
+<tr><td><span class="en" dir="ltr">XML</span></td><td>مستندات <span class="en" dir="ltr">XML</span></td><td>بيانات جدولية عادية</td></tr>
+<tr><td><span class="en" dir="ltr">SQL_VARIANT</span></td><td>قيم بأنواع مختلفة</td><td>غالباً دايماً</td></tr>
+<tr><td><span class="en" dir="ltr">TABLE</span></td><td>متغير جدول مؤقت</td><td>كمية بيانات كبيرة</td></tr>
+<tr><td><span class="en" dir="ltr">CURSOR</span></td><td>معالجة صف صف</td><td>غالباً، استخدم <span class="en" dir="ltr">set based</span></td></tr>
+</table></div>
+<ul>
+<li>النوع <span class="en" dir="ltr">BIT</span> بيقبل صفر وواحد و<span class="en" dir="ltr">NULL</span>، ويمكن تحويل النصوص <span class="en" dir="ltr">True</span> و<span class="en" dir="ltr">False</span> إليه.</li>
+<li>الصور والملفات الكبيرة الأفضل تخزينها في تخزين ملفات أو <span class="en" dir="ltr">Blob Storage</span>، وتحفظ في الجدول المسار فقط.</li>
+<li>بيانات <span class="en" dir="ltr">JSON</span> بتتخزن كنص من نوع <span class="en" dir="ltr">NVARCHAR</span>، وتقرأها بدوال مثل <span class="en" dir="ltr">JSON_VALUE</span>. راجع التوثيق لأن الإصدارات الأحدث أضافت نوع <span class="en" dir="ltr">JSON</span> مدمج.</li>
+</ul>
+<pre><code>-- JSON stored as text and queried with built-in functions
+DECLARE @doc NVARCHAR(MAX) = N'{"city":"Cairo","vip":true}';
+SELECT ISJSON(@doc) AS IsValid, JSON_VALUE(@doc, '$.city') AS City;</code></pre>
+<h2 id="e">5) التحويل بين الأنواع</h2>
+<div class="tw"><table>
+<tr><th>الدالة</th><th>الميزة</th><th>العيب</th></tr>
+<tr><td><span class="en" dir="ltr">CAST</span></td><td>معيارية</td><td>مفيش تنسيق</td></tr>
+<tr><td><span class="en" dir="ltr">CONVERT</span></td><td>تدعم <span class="en" dir="ltr">style</span> للتنسيق</td><td>خاصة بـ <span class="en" dir="ltr">SQL Server</span></td></tr>
+<tr><td><span class="en" dir="ltr">TRY_CAST</span></td><td>بترجع <span class="en" dir="ltr">NULL</span> لو فشلت</td><td>تخفي الخطأ لو ما اتفحصتش</td></tr>
+<tr><td><span class="en" dir="ltr">TRY_CONVERT</span></td><td>نفس الفكرة مع <span class="en" dir="ltr">style</span></td><td>نفس العيب</td></tr>
+</table></div>
+<pre><code>SELECT CONVERT(VARCHAR(10), SYSDATETIME(), 23) AS IsoDate; -- yyyy-mm-dd
+SELECT CAST(12.75 AS INT) AS Truncated;                    -- 12, not rounded</code></pre>
+<p>السيرفر لما يقارن نوعين مختلفين بيحوّل النوع الأقل أولوية للأعلى حسب جدول <span class="en" dir="ltr">Data Type Precedence</span>. النصوص بتنزل لأرقام، و<span class="en" dir="ltr">VARCHAR</span> بيروح لـ <span class="en" dir="ltr">NVARCHAR</span>. لو التحويل بيحصل على عمود في <span class="en" dir="ltr">WHERE</span> فالـ <span class="en" dir="ltr">index</span> بيتجاهل.</p>
+<h2 id="f">6) تمرين 1: التواريخ في استعلام حقيقي</h2>
+<p>اكتب استعلام يجيب كل طلبات شهر يناير 2024 بدون ما يضيع أي طلب، لو العمود <span class="en" dir="ltr">OrderDate</span> من نوع <span class="en" dir="ltr">DATETIME2</span> وفيه وقت. وفكّر في سبب كل خطوة.</p>
+<details><summary>تلميح 1</summary><p>بدل ما تحدد آخر لحظة في اليوم، حدد بداية الشهر التالي كحد أعلى لا يُدخل.</p></details>
+<details><summary>تلميح 2</summary><p>استخدم أكبر أو يساوي مع البداية، وأصغر من فقط مع النهاية.</p></details>
+<h2 id="g">7) تمرين 2: مراجعة كود الـ <span class="en" dir="ltr">AI</span></h2>
+<p>الـ <span class="en" dir="ltr">AI</span> كتب الجدول ده. فيه ست مشاكل أو أكتر. دور عليها وفسرها.</p>
+<pre><code>CREATE TABLE Events (
+    Id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    EventDate DATETIME,
+    Created VARCHAR(30) DEFAULT GETDATE(),
+    Photo VARBINARY(MAX),
+    Tags SQL_VARIANT
+);</code></pre>
+<details><summary>تلميح</summary><p>بص على نوع المفتاح، ونوع التاريخ، وطريقة تخزين الوقت، وتخزين الصورة، ونوع العمود الأخير، وغياب القيود.</p></details>
+<h2 id="h">8) في الشغل الفعلي</h2>
+<ul>
+<li>خزّن الأوقات في <span class="en" dir="ltr">UTC</span> واحول للتوقيت المحلي في الواجهة.</li>
+<li>استخدم <span class="en" dir="ltr">DATETIME2</span> للجداول الجديدة بدل <span class="en" dir="ltr">DATETIME</span>.</li>
+<li>استخدم نطاق نصف مفتوح لفلاتر التاريخ، يعني أكبر أو يساوي وأصغر من.</li>
+<li>استخدم صيغة <span class="en" dir="ltr">ISO</span> لتمرير التواريخ كنص، ومع الـ <span class="en" dir="ltr">parameters</span> بنوع <span class="en" dir="ltr">DateTime</span> مباشرة.</li>
+<li>حوّل النصوص لتواريخ بالدالة <span class="en" dir="ltr">TRY_CAST</span> لما تتعامل مع إدخال مستخدم.</li>
+</ul>
+<p>أخطاء المبتدئين الشائعة:</p>
+<ul>
+<li>استخدام <span class="en" dir="ltr">BETWEEN</span> مع أعمدة فيها وقت.</li>
+<li>تخزين التاريخ كنص.</li>
+<li>استخدام <span class="en" dir="ltr">GETDATE</span> في تطبيق موزع على أكتر من منطقة زمنية.</li>
+<li>وضع دالة على عمود التاريخ داخل <span class="en" dir="ltr">WHERE</span> فيمنع استخدام الـ <span class="en" dir="ltr">index</span>.</li>
+</ul>
+<pre><code>-- Bad: function on the column prevents index seek
+SELECT * FROM Orders WHERE YEAR(OrderDate) = 2024;
+
+-- Good: range on the raw column
+SELECT * FROM Orders WHERE OrderDate &gt;= '2024-01-01' AND OrderDate &lt; '2025-01-01';</code></pre>
+<p>سؤال إنترفيو متوقع: إيه الفرق بين <span class="en" dir="ltr">DATETIME</span> و<span class="en" dir="ltr">DATETIME2</span>، وليه تفضل الثاني؟</p>
+<p>المفهوم اللي بعده: المتغيرات (<span class="en" dir="ltr">Variables</span>) في <span class="en" dir="ltr">T-SQL</span>، وهي موضوع الدرس الجاي. والـ <span class="en" dir="ltr">Time Zones</span> وأوامر التحويل بين المناطق الزمنية.</p>
+<p>أداة <span class="en" dir="ltr">Debugging</span>: الأمر ده بيوريك نوع كل عمود في نتيجة استعلام قبل تنفيذه.</p>
+<pre><code>EXEC sp_describe_first_result_set @tsql = N'SELECT OrderId, OrderDate FROM Orders';</code></pre>
+<h3>ربط بخبرتك في <span class="en" dir="ltr">Android</span></h3>
+<p>في <span class="en" dir="ltr">Room</span> بتخزن التاريخ كـ <span class="en" dir="ltr">Long</span> يمثل الملي ثانية بعد 1970 وتحوله بـ <span class="en" dir="ltr">TypeConverter</span>. في <span class="en" dir="ltr">SQL Server</span> الأنواع الأصلية للتاريخ أدق وبتدعم عمليات زي <span class="en" dir="ltr">DATEADD</span> و<span class="en" dir="ltr">DATEDIFF</span>، ومع ذلك نفس القاعدة ثابتة: خزّن <span class="en" dir="ltr">UTC</span>.</p>
+<h3>تصحيحات على السلايد</h3>
+<ul>
+<li>السلايد 27 بيعرض <span class="en" dir="ltr">DATETIME</span> و<span class="en" dir="ltr">SMALLDATETIME</span> من غير ما يحذر إنهم أنواع قديمة. فضّل <span class="en" dir="ltr">DATETIME2</span>.</li>
+<li>السلايد 28 بيقترح <span class="en" dir="ltr">DATETIME2</span> لتاريخ الإنشاء، ودي نصيحة ممتازة. أضف عليها: خزّنها بالـ <span class="en" dir="ltr">UTC</span> أو استخدم <span class="en" dir="ltr">DATETIMEOFFSET</span>.</li>
+</ul>
+<h2 id="i">9) اختبار سريع</h2>
+<ol>
+<li>ليه الأفضل <span class="en" dir="ltr">DATETIME2</span> على <span class="en" dir="ltr">DATETIME</span>؟</li>
+<li>ليه <span class="en" dir="ltr">BETWEEN</span> غير آمن مع التواريخ اللي فيها وقت؟</li>
+<li>مراجعة من الدرس السابق: ليه الأفضل تخزين رقم التليفون كنص؟</li>
+</ol>
+<h2 id="j">10) اشرح بكلامك</h2>
+<p>اشرحلي كأنك في إنترفيو: إزاي تتعامل مع التواريخ في تطبيق مستخدميه في دول مختلفة؟ في ثلاث جمل.</p>
+<h2 id="z">11) الإجابات</h2>
+<h3>توقع النتائج</h3>
+<ul>
+<li><span class="en" dir="ltr">Q1</span>: الناتج 2024-02-01 00:00:00.000. نوع <span class="en" dir="ltr">DATETIME</span> بيقرّب الملي ثانية لأقرب 3 ملي ثانية، فالقيمة 999 بتتقرب لليوم التالي.</li>
+<li><span class="en" dir="ltr">Q2</span>: الناتج 2024-01-31 23:59:59.999 بدون تقريب لأن <span class="en" dir="ltr">DATETIME2</span> دقته أعلى.</li>
+<li><span class="en" dir="ltr">Q3</span>: في <span class="en" dir="ltr">DATETIME</span> الناتج 2024-04-03 لأن النص بيتفسر كسنة ثم يوم ثم شهر بسبب <span class="en" dir="ltr">DATEFORMAT</span>. في <span class="en" dir="ltr">DATE</span> الناتج 2024-03-04 لأن الصيغة <span class="en" dir="ltr">ISO</span> آمنة مع <span class="en" dir="ltr">DATE</span> و<span class="en" dir="ltr">DATETIME2</span>.</li>
+<li><span class="en" dir="ltr">Q4</span>: الناتج <span class="en" dir="ltr">Bad</span> يساوي <span class="en" dir="ltr">NULL</span> و<span class="en" dir="ltr">Good</span> يساوي 123.</li>
+</ul>
+<h3>تمرين 1</h3>
+<pre><code>SELECT *
+FROM Orders
+WHERE OrderDate &gt;= '2024-01-01'
+  AND OrderDate &lt; '2024-02-01';</code></pre>
+<p>الحد الأعلى بيستبعد أول لحظة في فبراير ويشمل كل لحظة في يناير حتى لو بدقة النانو ثانية. وده مش بيعتمد على دقة نوع التاريخ.</p>
+<h3>تمرين 2</h3>
+<ul>
+<li>المفتاح <span class="en" dir="ltr">UNIQUEIDENTIFIER</span> بقيمة <span class="en" dir="ltr">NEWID</span> عشوائي كـ <span class="en" dir="ltr">clustered key</span>، وده بيعمل <span class="en" dir="ltr">page splits</span>. استخدم <span class="en" dir="ltr">NEWSEQUENTIALID</span> أو <span class="en" dir="ltr">INT</span> أو <span class="en" dir="ltr">BIGINT</span>.</li>
+<li><span class="en" dir="ltr">DATETIME</span> قديم ودقته منخفضة، استخدم <span class="en" dir="ltr">DATETIME2</span>.</li>
+<li>العمود <span class="en" dir="ltr">Created</span> من نوع <span class="en" dir="ltr">VARCHAR</span> وبيخزن تاريخ كنص. استخدم <span class="en" dir="ltr">DATETIME2</span> مع <span class="en" dir="ltr">SYSUTCDATETIME</span>.</li>
+<li>الدالة <span class="en" dir="ltr">GETDATE</span> بتجيب الوقت المحلي للسيرفر، ومش مناسبة لتطبيق متعدد المناطق.</li>
+<li>الصور في <span class="en" dir="ltr">VARBINARY</span> مع <span class="en" dir="ltr">MAX</span> داخل نفس الجدول بتضخم الـ <span class="en" dir="ltr">database</span>. الأفضل تخزين المسار.</li>
+<li>عمود <span class="en" dir="ltr">SQL_VARIANT</span> للـ <span class="en" dir="ltr">Tags</span>، وده بيعقّد الاستعلام والفهرسة. استخدم جدول <span class="en" dir="ltr">Tags</span> مستقل.</li>
+<li>مفيش <span class="en" dir="ltr">NOT NULL</span> على أي عمود.</li>
+</ul>
+<pre><code>CREATE TABLE Events (
+    Id BIGINT IDENTITY(1,1) CONSTRAINT PK_Events PRIMARY KEY,
+    EventDate DATETIME2(0) NOT NULL,
+    CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+    PhotoPath NVARCHAR(400) NULL
+);</code></pre>
+<h3>الاختبار السريع</h3>
+<ul>
+<li>لأنه أدق، ومداه أوسع، ويستخدم حجم أصغر أحياناً، ومحتفظ بدقة الملي ثانية، وبيتعامل مع التواريخ بشكل متسق مع صيغة <span class="en" dir="ltr">ISO</span>.</li>
+<li>لأنه بيشمل الحدين، وبيفقد الطلبات اللي بعد منتصف ليل آخر يوم.</li>
+<li>لأنه معرّف مش رقم، وبيبدأ بصفر، وممكن يحتوي على علامة زائد.</li>
+</ul>
+<h3>نموذج إجابة الإنترفيو</h3>
+<p>بخزّن كل الأوقات في <span class="en" dir="ltr">UTC</span> باستخدام <span class="en" dir="ltr">DATETIME2</span> أو <span class="en" dir="ltr">DATETIMEOFFSET</span>. وبحوّل للتوقيت المحلي للمستخدم في طبقة العرض حسب منطقته الزمنية.</p>
+<p>وفي الفلاتر بستخدم نطاق نصف مفتوح عشان ما أفقدش بيانات. وبتجنب وضع دوال على أعمدة التاريخ داخل <span class="en" dir="ltr">WHERE</span>.</p>
+<footer>الدرس الجاي: <span class="en" dir="ltr">Local Variables</span> في <span class="en" dir="ltr">T-SQL</span>. الكود من فهمي ولم أشغله هنا.</footer>
+</main>
+</body>
+</html>

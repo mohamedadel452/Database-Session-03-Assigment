@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<title>SQL Server (1/6): المعمارية وكيف يشتغل</title>
+<style>
+:root{--bg:#f6f7f4;--fg:#1d2327;--mut:#5b6670;--card:#fff;--line:#d9ded8;--acc:#0b6b5c;--warn:#a4440f;--warnbg:#fdf0e6;--code:#10201c;--codefg:#d7efe6;--okbg:#e6f4ef}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--fg:#e4ebe8;--mut:#9aa8a3;--card:#1a2320;--line:#2c3834;--acc:#4fc2a8;--warn:#f0a066;--warnbg:#2b2118;--code:#0b1210;--okbg:#17302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.9 "Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:900px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:1.9rem;line-height:1.4;margin:.2em 0}
+h2{font-size:1.4rem;margin:2.2em 0 .5em;padding-inline-start:12px;border-inline-start:5px solid var(--acc)}
+h3{font-size:1.05rem;margin:1.5em 0 .2em;color:var(--acc)}
+p{margin:.55em 0}.lead{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav a{color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:3px 12px;border-radius:6px;font-size:.88rem}
+pre{direction:ltr;text-align:left;background:var(--code);color:var(--codefg);padding:13px 16px;border-radius:8px;overflow-x:auto;font:13.5px/1.55 Consolas,Menlo,monospace;margin:.6em 0}
+code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,Menlo,monospace;font-size:.9em;background:var(--okbg);padding:1px 6px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.box{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 16px;margin:1em 0}
+.warn{background:var(--warnbg);border-color:var(--warn)}.warn .t{color:var(--warn)}
+.ok{background:var(--okbg);border-color:var(--acc)}
+.tw{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;min-width:540px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 12px;text-align:start;vertical-align:top;font-size:.93rem}
+th{background:var(--okbg)}
+details{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 14px;margin:.5em 0}
+summary{cursor:pointer;color:var(--acc);font-weight:700}
+.dg{direction:ltr;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:.8em 0}
+.dg svg{min-width:700px;width:100%;height:auto;display:block}
+.bx{fill:var(--card);stroke:var(--acc);stroke-width:1.5}.dc{fill:var(--okbg);stroke:var(--acc);stroke-width:1.5}
+.hd{font:700 12.5px Consolas,Menlo,monospace;fill:var(--acc)}.tx{font:11.5px Consolas,Menlo,monospace;fill:var(--fg)}
+.ln{stroke:var(--fg);stroke-width:1.4;fill:none}.ds{stroke-dasharray:5 3}.op{fill:none;stroke:var(--fg)}
+.en{direction:ltr;unicode-bidi:isolate}
+li{margin:.25em 0}
+footer{margin-top:3em;color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1><span class="en" dir="ltr">SQL Server</span> (الجزء 1 من 6): إيه هو وكيف يشتغل من الداخل</h1>
+<p class="lead">ملف <span class="en" dir="ltr">Session 03</span> - <span class="en" dir="ltr">SQL Server</span> (56 سلايد). الأجزاء: 1 المعمارية (هنا)، 2 الـ <span class="en" dir="ltr">Database</span> والملفات والـ <span class="en" dir="ltr">Comments</span>، 3 أنواع البيانات، 4 المتغيرات (<span class="en" dir="ltr">Local</span> و <span class="en" dir="ltr">Global</span>)، 5 تصنيفات <span class="en" dir="ltr">SQL</span> والـ <span class="en" dir="ltr">Schema</span>، 6 الـ <span class="en" dir="ltr">DDL</span> وبنك أسئلة ومراجع. تم تطبيق عزل اتجاه الكلمات الإنجليزية لتظهر الجمل مضبوطة بدون تداخل.</p>
+<nav><a href="#a">1. ما هو</a><a href="#b">2. الإصدارات</a><a href="#c">3. المعمارية</a><a href="#d">4. الـ <span class="en" dir="ltr">Log</span></a><a href="#e">5. المكونات</a><a href="#f">6. الاتصال</a><a href="#g">7. تشخيص</a><a href="#x">8. أسئلة</a></nav>
+<h2 id="a">1) إيه هو <span class="en" dir="ltr">SQL Server</span>؟ (سلايد 3 و 4)</h2>
+<p><b><span class="en" dir="ltr">SQL Server</span></b> هو نظام إدارة قواعد بيانات علائقية (<span class="en" dir="ltr">RDBMS</span>) من <span class="en" dir="ltr">Microsoft</span>. بيخزن البيانات في جداول، وبيحميها بـ <span class="en" dir="ltr">transactions</span> وقيود وصلاحيات، وبيجاوب على استعلامات اللغة اللي بتتكلم بيها معاه. أول حاجة تتلخبط عند المبتدئين هي المصطلحات الأربعة دي:</p>
+<div class="tw"><table>
+<tr><th>المصطلح</th><th>هو إيه بالظبط</th><th>مثال</th></tr>
+<tr><td><span class="en" dir="ltr">SQL</span></td><td>لغة معيارية (<span class="en" dir="ltr">ANSI/ISO</span>) لوصف الاستعلام</td><td><code>SELECT * FROM Customers</code></td></tr>
+<tr><td><span class="en" dir="ltr">T-SQL</span></td><td>لهجة <span class="en" dir="ltr">Microsoft</span> من <span class="en" dir="ltr">SQL</span> (فيها <span class="en" dir="ltr">variables</span> و <span class="en" dir="ltr">IF</span> و <span class="en" dir="ltr">TRY/CATCH</span> و <span class="en" dir="ltr">stored procedures</span>)</td><td><code>DECLARE @x INT = 5</code></td></tr>
+<tr><td><span class="en" dir="ltr">SQL Server</span> (<span class="en" dir="ltr">Database Engine</span>)</td><td>الخدمة (<span class="en" dir="ltr">service</span>) اللي بتشتغل وتنفذ الأوامر وتخزن الملفات</td><td>العملية <code>sqlservr.exe</code></td></tr>
+<tr><td><span class="en" dir="ltr">SSMS</span></td><td>أداة رسومية للتعامل مع السيرفر (<span class="en" dir="ltr">client</span> مش جزء من المحرك)</td><td>نافذة بتكتب فيها الاستعلام</td></tr>
+</table></div>
+<div class="box warn"><p><b class="t">خطأ شائع:</b> "<span class="en" dir="ltr">SSMS</span> هو <span class="en" dir="ltr">SQL Server</span>". لأ. لو قفلت <span class="en" dir="ltr">SSMS</span> السيرفر يفضل شغال. <span class="en" dir="ltr">SSMS</span> مجرد عميل زي تطبيق الـ <code>.NET</code> بتاعك، الفرق إنه أداة إدارة. وكمان ممكن تدير السيرفر بـ <span class="en" dir="ltr">VS Code</span> + <span class="en" dir="ltr">mssql extension</span> أو <code>sqlcmd</code> بدون <span class="en" dir="ltr">SSMS</span> خالص.</p></div>
+<h2 id="b">2) الإصدارات (<span class="en" dir="ltr">Editions</span>) وإيه اللي يناسب مين (سلايد 5)</h2>
+<div class="tw"><table>
+<tr><th>الإصدار</th><th>الاستخدام</th><th>ملاحظة من الواقع</th></tr>
+<tr><td><span class="en" dir="ltr">Enterprise</span></td><td>أنظمة حرجة ضخمة</td><td>كل المزايا (<span class="en" dir="ltr">partitioning</span> متقدم، <span class="en" dir="ltr">online operations</span>، <span class="en" dir="ltr">AlwaysOn</span> كامل) وأغلى ترخيص</td></tr>
+<tr><td><span class="en" dir="ltr">Standard</span></td><td>أقسام وأنظمة متوسطة</td><td>معظم الشركات الصغيرة والمتوسطة، ليه حدود على الذاكرة والـ <span class="en" dir="ltr">cores</span></td></tr>
+<tr><td><span class="en" dir="ltr">Developer</span></td><td>تطوير واختبار فقط</td><td>مجاني بمزايا <span class="en" dir="ltr">Enterprise</span>، لكن <b>ممنوع ترخيصياً في الإنتاج</b></td></tr>
+<tr><td><span class="en" dir="ltr">Express</span></td><td>تعلم وتطبيقات صغيرة</td><td>مجاني حتى للإنتاج لكن بحدود: حجم أقصى لكل <span class="en" dir="ltr">database</span> (حوالي <span class="en" dir="ltr">10 GB</span>)، وعدد <span class="en" dir="ltr">cores</span> وذاكرة محدودين، و<b>مفيش <span class="en" dir="ltr">SQL Server Agent</span></b></td></tr>
+<tr><td><span class="en" dir="ltr">Web</span></td><td>استضافة ويب</td><td>متاح لمزودي الاستضافة فقط</td></tr>
+</table></div>
+<p>تحقق من الحدود الحالية في توثيق <span class="en" dir="ltr">Microsoft</span> قبل ما تقرر، لأنها بتتغير بين الإصدارات. وفي السحابة: <b><span class="en" dir="ltr">Azure SQL Database</span></b> و <b><span class="en" dir="ltr">Managed Instance</span></b> و <span class="en" dir="ltr">SQL Server</span> في <span class="en" dir="ltr">Docker</span> على <span class="en" dir="ltr">Linux</span> (<code>mcr.microsoft.com/mssql/server</code>)، وده أسرع طريقة تجهز بيئة تطوير على جهازك.</p>
+<div class="box warn"><p><b class="t">مشكلة حقيقية:</b> مشروع اتبنى على <span class="en" dir="ltr">Express</span> ووصلت قاعدة البيانات للحد الأقصى. فجأة كل الـ <span class="en" dir="ltr">INSERTs</span> فشلت بخطأ "<span class="en" dir="ltr">database is full</span>". الحل: ترقية الإصدار، أو أرشفة البيانات القديمة. خطط للحجم من البداية. ومحتاج <span class="en" dir="ltr">jobs</span> مجدولة؟ <span class="en" dir="ltr">Express</span> مفهوش <span class="en" dir="ltr">Agent</span>، فاستخدم <span class="en" dir="ltr">Windows Task Scheduler</span> أو <span class="en" dir="ltr">Hangfire</span> أو <span class="en" dir="ltr">Azure Automation</span>.</p></div>
+<h2 id="c">3) كيف يشتغل <span class="en" dir="ltr">SQL Server</span> من الداخل (سلايد 6 و 12 و 17 و 18)</h2>
+<div class="dg">
+<svg aria-label="SQL Server architecture" role="img" viewbox="0 0 760 340" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ar" markerheight="12" markerunits="userSpaceOnUse" markerwidth="12" orient="auto" refx="10" refy="6"><path class="op" d="M1 1L10 6L1 11"></path></marker></defs>
+<rect class="bx" height="38" rx="5" width="740" x="10" y="8"></rect><text class="hd" x="22" y="32">Clients: SSMS | .NET (SqlClient) | ODBC/JDBC | Power BI | Excel</text>
+<rect class="dc" height="34" rx="5" width="740" x="10" y="64"></rect><text class="hd" x="22" y="86">Protocol layer: TDS over TCP/IP (1433) | Shared Memory | Named Pipes</text>
+<rect class="bx" height="100" rx="5" width="740" x="10" y="116"></rect><text class="hd" x="22" y="136">Relational Engine (Query Processor)</text>
+<rect class="dc" height="58" rx="4" width="165" x="22" y="146"></rect><text class="tx" x="30" y="168">1 Parser</text><text class="tx" x="30" y="186">(بناء الجملة)</text>
+<rect class="dc" height="58" rx="4" width="165" x="200" y="146"></rect><text class="tx" x="208" y="168">2 Algebrizer</text><text class="tx" x="208" y="186">(ربط الأسماء)</text>
+<rect class="dc" height="58" rx="4" width="165" x="378" y="146"></rect><text class="tx" x="386" y="168">3 Optimizer</text><text class="tx" x="386" y="186">(أرخص plan)</text>
+<rect class="dc" height="58" rx="4" width="185" x="556" y="146"></rect><text class="tx" x="564" y="168">4 Executor</text><text class="tx" x="564" y="186">(ينفذ الـ plan)</text>
+<rect class="bx" height="62" rx="5" width="740" x="10" y="232"></rect><text class="hd" x="22" y="252">Storage Engine</text>
+<rect class="dc" height="30" rx="4" width="215" x="22" y="258"></rect><text class="tx" x="30" y="278">Access Methods (index/heap)</text>
+<rect class="dc" height="30" rx="4" width="215" x="250" y="258"></rect><text class="tx" x="258" y="278">Buffer Manager (cache)</text>
+<rect class="dc" height="30" rx="4" width="263" x="478" y="258"></rect><text class="tx" x="486" y="278">Transaction Manager (locks + log)</text>
+<rect class="bx" height="28" rx="5" width="740" x="10" y="308"></rect><text class="hd" x="22" y="327">Files on disk: .mdf / .ndf (data) | .ldf (transaction log)</text>
+<path class="ln" d="M380 46V64"></path><path class="ln" d="M380 98V116"></path><path class="ln" d="M380 216V232"></path><path class="ln" d="M380 294V308"></path>
+</svg></div>
+<h3>رحلة استعلام واحد</h3>
+<pre><code>SELECT CustomerName FROM Customers WHERE City = N'Cairo';</code></pre>
+<ol>
+<li>العميل (تطبيقك) يفتح <span class="en" dir="ltr">connection</span> ويبعت النص عبر بروتوكول <b><span class="en" dir="ltr">TDS</span></b> (غالباً على <span class="en" dir="ltr">TCP/IP</span> بورت 1433).</li>
+<li><b><span class="en" dir="ltr">Parser</span></b> يفحص الـ <span class="en" dir="ltr">syntax</span> ويبني شجرة.</li>
+<li><b><span class="en" dir="ltr">Algebrizer</span></b> يربط الأسماء بالكائنات الحقيقية (جدول <span class="en" dir="ltr">Customers</span> موجود؟ عمود <span class="en" dir="ltr">City</span> موجود؟) ويحدد الأنواع.</li>
+<li><b><span class="en" dir="ltr">Optimizer</span></b> (<span class="en" dir="ltr">cost-based</span>) يجرب خطط تنفيذ ويختار الأرخص تقديرياً بناءً على الإحصائيات (<span class="en" dir="ltr">statistics</span>) والـ <span class="en" dir="ltr">indexes</span>. الـ <span class="en" dir="ltr">plan</span> بيتخزن في <b><span class="en" dir="ltr">plan cache</span></b> ويتعاد استخدامه.</li>
+<li><b><span class="en" dir="ltr">Executor</span></b> ينفذ الخطة ويطلب البيانات من الـ <span class="en" dir="ltr">Storage Engine</span>.</li>
+<li><b><span class="en" dir="ltr">Buffer Manager</span></b> يشوف الصفحة (<span class="en" dir="ltr">8 KB</span>) في الذاكرة (<span class="en" dir="ltr">buffer pool</span>). لو مش موجودة يقراها من القرص (<span class="en" dir="ltr">physical read</span>).</li>
+<li>الـ <span class="en" dir="ltr">Transaction Manager</span> يحط <span class="en" dir="ltr">locks</span> (أو <span class="en" dir="ltr">row versions</span>) حسب مستوى العزل.</li>
+<li>النتيجة ترجع للعميل في <span class="en" dir="ltr">stream</span>.</li>
+</ol>
+<p><b>ليه مهم تعرف ده؟</b> لأن "استعلام بطيء" معناه إن الـ <span class="en" dir="ltr">optimizer</span> اختار خطة سيئة (إحصائيات قديمة، <span class="en" dir="ltr">index</span> ناقص، <span class="en" dir="ltr">parameter sniffing</span>)، أو بيقرا من القرص مش من الذاكرة. ومحتاج تعرف أنهي مرحلة بتتأثر.</p>
+<div class="box warn"><p><b class="t">مفهوم خاطئ:</b> "<span class="en" dir="ltr">SQL Server</span> بينفذ الاستعلام بالترتيب اللي كتبته". لأ. <span class="en" dir="ltr">SQL</span> <b><span class="en" dir="ltr">declarative</span></b>: أنت بتقول "عايز إيه" والـ <span class="en" dir="ltr">optimizer</span> يقرر "إزاي" (ترتيب الـ <span class="en" dir="ltr">joins</span>، أنهي <span class="en" dir="ltr">index</span>). نفس الاستعلام ممكن يتنفذ بخطتين مختلفتين بعد تغيير حجم البيانات.</p></div>
+<h2 id="d">4) الـ <span class="en" dir="ltr">Transaction Log</span> و <span class="en" dir="ltr">Write-Ahead Logging</span> (سلايد 10 و 19)</h2>
+<p>أي تعديل (<span class="en" dir="ltr">INSERT/UPDATE/DELETE</span>) بيتكتب في <b>الـ <span class="en" dir="ltr">log</span> (.<span class="en" dir="ltr">ldf</span>) أولاً</b> قبل ما صفحة البيانات تتكتب على القرص. اسمه <b><span class="en" dir="ltr">Write-Ahead Logging</span> (<span class="en" dir="ltr">WAL</span>)</b>. السبب: لو السيرفر وقع فجأة، عند الإقلاع بيعمل <b><span class="en" dir="ltr">recovery</span></b>: يعيد (<span class="en" dir="ltr">redo</span>) التعديلات المعتمدة اللي ما وصلتش لملف البيانات، ويلغي (<span class="en" dir="ltr">undo</span>) غير المعتمدة. ده اللي بيحقق <b><span class="en" dir="ltr">Durability</span></b> و<b><span class="en" dir="ltr">Atomicity</span></b> من <span class="en" dir="ltr">ACID</span>.</p>
+<div class="tw"><table>
+<tr><th>العملية الخلفية</th><th>بتعمل إيه</th></tr>
+<tr><td><span class="en" dir="ltr">Log Writer</span></td><td>يكتب سجلات الـ <span class="en" dir="ltr">log</span> للقرص عند <span class="en" dir="ltr">COMMIT</span> (الـ <span class="en" dir="ltr">commit</span> مش مكتمل لحد ما الـ <span class="en" dir="ltr">log</span> يوصل للقرص)</td></tr>
+<tr><td><span class="en" dir="ltr">Checkpoint</span></td><td>دورياً يكتب الصفحات المعدّلة (<span class="en" dir="ltr">dirty pages</span>) لملف البيانات لتقصير وقت الـ <span class="en" dir="ltr">recovery</span></td></tr>
+<tr><td><span class="en" dir="ltr">Lazy Writer</span></td><td>يفضّي الـ <span class="en" dir="ltr">buffer pool</span> من الصفحات الأقل استخداماً لما الذاكرة تضغط</td></tr>
+<tr><td><span class="en" dir="ltr">Deadlock Monitor</span></td><td>يكتشف <span class="en" dir="ltr">deadlock</span> ويقتل أحد الطرفين (الضحية)</td></tr>
+<tr><td><span class="en" dir="ltr">Resource Monitor</span></td><td>يراقب الذاكرة والـ <span class="en" dir="ltr">CPU</span></td></tr>
+</table></div>
+<p><b>النتيجة العملية:</b> سرعة الـ <span class="en" dir="ltr">commit</span> = سرعة كتابة الـ <span class="en" dir="ltr">log</span>. القرص البطيء للـ <span class="en" dir="ltr">log</span> بيبطّأ كل الكتابة في النظام، فالخبراء بيحطوا الـ <span class="en" dir="ltr">log</span> على قرص سريع منفصل. وكمان لو عملت <span class="en" dir="ltr">1000 INSERT</span> كل واحد في <span class="en" dir="ltr">transaction</span> لوحدها (<span class="en" dir="ltr">autocommit</span>) بتدفع <span class="en" dir="ltr">1000 log flush</span>، بينما في <span class="en" dir="ltr">transaction</span> واحدة تدفع <span class="en" dir="ltr">flush</span> واحد تقريباً.</p>
+<pre><code>-- بطيء: 10000 commit منفصلين
+-- (كل INSERT في autocommit)
+-- أسرع بكتير: transaction واحدة
+BEGIN TRAN;
+  -- INSERT x 10000
+COMMIT;</code></pre>
+<div class="box warn"><p><b class="t">تصحيح (سلايد 19):</b> السلايد بيعرض "<span class="en" dir="ltr">Auto Grow</span> / <span class="en" dir="ltr">Auto Shrink</span>" كـ "<span class="en" dir="ltr">Background Process</span>". الصح إنهم <b>خصائص للـ <span class="en" dir="ltr">database files</span></b> مش عمليات خلفية. والأهم: <b><span class="en" dir="ltr">Auto Shrink</span> يتقفل</b> (<code>OFF</code>)، لأنه بيقلص الملف ثم يكبّره تاني فبيعمل <span class="en" dir="ltr">fragmentation</span> وتكرار مكلف. وسنشرح ضبط الـ <span class="en" dir="ltr">autogrowth</span> في الجزء 2.</p></div>
+<h2 id="e">5) المكونات الرئيسية (سلايد 9 إلى 11)</h2>
+<div class="tw"><table>
+<tr><th>المكوّن</th><th>الدور</th><th>مين بيستخدمه</th></tr>
+<tr><td><span class="en" dir="ltr">Database Engine</span></td><td>تخزين ومعالجة وتأمين البيانات (القلب)</td><td>كل تطبيق</td></tr>
+<tr><td><span class="en" dir="ltr">SSMS</span></td><td>إدارة وتشغيل الاستعلامات ومراقبة الأداء</td><td><span class="en" dir="ltr">DBA</span> ومطور</td></tr>
+<tr><td><span class="en" dir="ltr">T-SQL</span></td><td>لغة البرمجة (<span class="en" dir="ltr">DDL</span> و <span class="en" dir="ltr">DML</span> و <span class="en" dir="ltr">control flow</span>)</td><td>مطور</td></tr>
+<tr><td><span class="en" dir="ltr">SQL Server Agent</span></td><td>جدولة <span class="en" dir="ltr">jobs</span> (<span class="en" dir="ltr">backup</span>، تنظيف، تقارير) وتنبيهات</td><td><span class="en" dir="ltr">DBA</span></td></tr>
+<tr><td><span class="en" dir="ltr">SSIS</span></td><td><span class="en" dir="ltr">ETL</span>: نقل وتحويل وتحميل البيانات</td><td><span class="en" dir="ltr">data engineer</span></td></tr>
+<tr><td><span class="en" dir="ltr">SSRS</span> / <span class="en" dir="ltr">SSAS</span></td><td>تقارير / تحليل <span class="en" dir="ltr">OLAP</span></td><td><span class="en" dir="ltr">BI</span></td></tr>
+<tr><td><span class="en" dir="ltr">Security</span></td><td><span class="en" dir="ltr">Authentication</span> (<span class="en" dir="ltr">Windows</span> أو <span class="en" dir="ltr">SQL Login</span>) و<span class="en" dir="ltr">Authorization</span> (<span class="en" dir="ltr">Roles</span> و<span class="en" dir="ltr">Permissions</span>) و<span class="en" dir="ltr">Auditing</span></td><td>الكل</td></tr>
+</table></div>
+<p><b>الـ <span class="en" dir="ltr">Authentication</span>:</b> <b><span class="en" dir="ltr">Windows Authentication</span></b> (الأأمن، من غير <span class="en" dir="ltr">password</span> في الـ <span class="en" dir="ltr">connection string</span>) أو <b><span class="en" dir="ltr">SQL Authentication</span></b> (<span class="en" dir="ltr">login</span> و<span class="en" dir="ltr">password</span>). لتطبيقات <span class="en" dir="ltr">Azure</span> استخدم <span class="en" dir="ltr">Managed Identity</span> بدل <span class="en" dir="ltr">password</span>. و<b><span class="en" dir="ltr">Login</span></b> (على مستوى السيرفر) مختلف عن <b><span class="en" dir="ltr">User</span></b> (على مستوى كل <span class="en" dir="ltr">database</span>).</p>
+<h2 id="f">6) الـ <span class="en" dir="ltr">Instance</span> والاتصال (سلايد 17)</h2>
+<p>الـ <b><span class="en" dir="ltr">Instance</span></b> هو نسخة <span class="en" dir="ltr">SQL Server</span> شغالة على جهاز بإعداداتها و<span class="en" dir="ltr">databases</span> بتاعتها. ممكن أكتر من <span class="en" dir="ltr">instance</span> على نفس الجهاز: <b><span class="en" dir="ltr">Default</span></b> (اسمه اسم الجهاز، بورت 1433) و<b><span class="en" dir="ltr">Named</span></b> (<code>MACHINE\SQLEXPRESS</code>، بورت ديناميكي وبيتم اكتشافه بـ <span class="en" dir="ltr">SQL Browser</span> على <span class="en" dir="ltr">UDP 1434</span>).</p>
+<pre><code>// .NET: Microsoft.Data.SqlClient
+var cs = "Server=localhost,1433;Database=Shop;User Id=sa;Password=YourStrong!Pass;TrustServerCertificate=True";
+// أو Windows auth لـ LocalDB:  "Server=(localdb)\\MSSQLLocalDB;Database=Shop;Trusted_Connection=True"
+await using var con = new SqlConnection(cs);
+await con.OpenAsync();
+await using var cmd = new SqlCommand("SELECT @@VERSION", con);
+Console.WriteLine(await cmd.ExecuteScalarAsync());</code></pre>
+<div class="box warn"><p><b class="t">خطأ كلاسيكي:</b> <code>The certificate chain was issued by an authority that is not trusted</code>. السبب: <code>Microsoft.Data.SqlClient</code> الإصدارات الحديثة بتفعّل <code>Encrypt=True</code> افتراضياً، وشهادة السيرفر المحلي <span class="en" dir="ltr">self-signed</span>. في التطوير أضف <code>TrustServerCertificate=True</code>. <b>في الإنتاج لا</b>: ركّب شهادة موثوقة.</p></div>
+<h3>قائمة فحص "مش قادر أتصل بالسيرفر"</h3>
+<ol>
+<li>خدمة <span class="en" dir="ltr">SQL Server</span> شغالة؟ (<span class="en" dir="ltr">Services</span>)</li>
+<li>بروتوكول <span class="en" dir="ltr">TCP/IP</span> مفعّل في <span class="en" dir="ltr">SQL Server Configuration Manager</span>؟</li>
+<li>الـ <span class="en" dir="ltr">firewall</span> فاتح 1433؟ (والـ <span class="en" dir="ltr">Named instance</span> محتاج <span class="en" dir="ltr">SQL Browser</span> أو بورت ثابت)</li>
+<li>الاسم صح؟ <code>localhost</code> مقابل <code>.\SQLEXPRESS</code>.</li>
+<li><span class="en" dir="ltr">Mixed Mode authentication</span> مفعّل لو بتستخدم <code>sa</code>؟</li>
+<li>شهادة التشفير (القسم فوق)؟</li>
+<li>داخل <span class="en" dir="ltr">Docker</span>: البورت متعمل له <span class="en" dir="ltr">map</span> (<code>-p 1433:1433</code>)؟</li>
+</ol>
+<h2 id="g">7) أوامر تشخيص سريعة</h2>
+<pre><code>SELECT @@VERSION;                                              -- الإصدار والنظام
+SELECT SERVERPROPERTY('Edition') AS Edition, SERVERPROPERTY('ProductVersion') AS Version, SERVERPROPERTY('MachineName') AS Host;
+SELECT name, state_desc, recovery_model_desc FROM sys.databases;
+SELECT session_id, login_name, host_name, program_name FROM sys.dm_exec_sessions WHERE is_user_process = 1;   -- مين متصل؟
+SELECT name, value_in_use FROM sys.configurations WHERE name IN ('max server memory (MB)','max degree of parallelism');</code></pre>
+<div class="box warn"><p><b class="t">مشاكل متكررة في السيرفرات:</b> (1) <b><span class="en" dir="ltr">max server memory</span></b> الافتراضي غير محدود فالـ <span class="en" dir="ltr">SQL Server</span> بياخد كل الذاكرة ويخنق الـ <span class="en" dir="ltr">OS</span> والتطبيق على نفس الجهاز: حدده. (2) <b>التطبيق بيتصل بـ <code>sa</code></b>: خطر أمني، اعمل <span class="en" dir="ltr">login</span> بصلاحيات محدودة. (3) <b>نسيان <span class="en" dir="ltr">backups</span></b> أو عدم اختبار الـ <span class="en" dir="ltr">restore</span>. (4) تطبيقين مختلفين على نفس <span class="en" dir="ltr">instance</span> بدون عزل <span class="en" dir="ltr">resources</span>.</p></div>
+<h2 id="x">8) أسئلة (اضغط لكشف الإجابة)</h2>
+<ol>
+<li>إيه الفرق بين <span class="en" dir="ltr">SQL</span> و <span class="en" dir="ltr">T-SQL</span>؟</li>
+<li>لو قفلت <span class="en" dir="ltr">SSMS</span>، هل الـ <span class="en" dir="ltr">queries</span> الشغالة بتقف؟</li>
+<li>ليه الـ <span class="en" dir="ltr">log</span> بيتكتب قبل ملف البيانات؟</li>
+<li>مين اللي بيقرر ترتيب الـ <span class="en" dir="ltr">joins</span>: أنت ولا <span class="en" dir="ltr">SQL Server</span>؟</li>
+<li>تطبيق على <span class="en" dir="ltr">Express</span> فجأة رفض الإدخال. أول احتمال؟</li>
+<li>إيه الفرق بين <span class="en" dir="ltr">Login</span> و <span class="en" dir="ltr">User</span>؟</li>
+<li>ليه <span class="en" dir="ltr">10000 INSERT</span> في <span class="en" dir="ltr">transaction</span> واحدة أسرع منها في <span class="en" dir="ltr">autocommit</span>؟</li>
+<li><span class="en" dir="ltr">Connection string</span> فيه <span class="en" dir="ltr">Named instance</span> وبيفشل. أول 3 حاجات تشيّكها؟</li>
+</ol>
+<details><summary>الإجابات</summary><p>(1) <span class="en" dir="ltr">SQL</span> معيار عام، و<span class="en" dir="ltr">T-SQL</span> لهجة <span class="en" dir="ltr">Microsoft</span> بإضافات برمجية. (2) لأ، <span class="en" dir="ltr">SSMS</span> مجرد عميل والـ <span class="en" dir="ltr">queries</span> بتتنفذ على السيرفر (بتتلغى لو الاتصال اتقطع). (3) عشان <span class="en" dir="ltr">recovery</span> بعد الانهيار وتحقيق <span class="en" dir="ltr">durability</span>: الـ <span class="en" dir="ltr">log</span> هو المصدر لإعادة أو إلغاء التعديلات. (4) الـ <span class="en" dir="ltr">optimizer</span> (<span class="en" dir="ltr">cost-based</span>) حسب الإحصائيات والـ <span class="en" dir="ltr">indexes</span>. (5) الوصول للحد الأقصى لحجم الـ <span class="en" dir="ltr">database</span> (حوالي <span class="en" dir="ltr">10 GB</span>). (6) <span class="en" dir="ltr">Login</span> على مستوى السيرفر (يتصل)، <span class="en" dir="ltr">User</span> على مستوى الـ <span class="en" dir="ltr">database</span> (يتصرف). (7) <span class="en" dir="ltr">log flush</span> واحد عند <span class="en" dir="ltr">commit</span> بدل واحد لكل <span class="en" dir="ltr">statement</span>. (8) <span class="en" dir="ltr">SQL Browser</span> شغال والـ <span class="en" dir="ltr">UDP 1434</span> مفتوح، البورت الديناميكي في الـ <span class="en" dir="ltr">firewall</span>، والاسم المكتوب صح.</p></details>
+<footer>الجزء 2: ملفات الـ <span class="en" dir="ltr">Database</span> (<span class="en" dir="ltr">mdf</span> و <span class="en" dir="ltr">ndf</span> و <span class="en" dir="ltr">ldf</span>) والـ <span class="en" dir="ltr">Filegroups</span> والـ <span class="en" dir="ltr">autogrowth</span> والـ <span class="en" dir="ltr">recovery models</span> والـ <span class="en" dir="ltr">Comments</span>. الكود من فهمي ولم أشغله هنا.</footer>
+</main>
+</body>
+</html>

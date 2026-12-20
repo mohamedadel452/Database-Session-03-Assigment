@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<title>SQL Server درس 4: Data Types الأرقام والنصوص</title>
+<style>
+:root{--bg:#f6f7f4;--fg:#1d2327;--mut:#5b6670;--card:#fff;--line:#d9ded8;--acc:#0b6b5c;--warn:#a4440f;--warnbg:#fdf0e6;--code:#10201c;--codefg:#d7efe6;--okbg:#e6f4ef}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--fg:#e4ebe8;--mut:#9aa8a3;--card:#1a2320;--line:#2c3834;--acc:#4fc2a8;--warn:#f0a066;--warnbg:#2b2118;--code:#0b1210;--okbg:#17302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.9 "Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:900px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:1.9rem;line-height:1.4;margin:.2em 0}
+h2{font-size:1.4rem;margin:2.2em 0 .5em;padding-inline-start:12px;border-inline-start:5px solid var(--acc)}
+h3{font-size:1.05rem;margin:1.5em 0 .2em;color:var(--acc)}
+p{margin:.55em 0}.lead{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav a{color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:3px 12px;border-radius:6px;font-size:.88rem}
+pre{direction:ltr;text-align:left;background:var(--code);color:var(--codefg);padding:13px 16px;border-radius:8px;overflow-x:auto;font:13.5px/1.55 Consolas,Menlo,monospace;margin:.6em 0}
+code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,Menlo,monospace;font-size:.9em;background:var(--okbg);padding:1px 6px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.box{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 16px;margin:1em 0}
+.warn{background:var(--warnbg);border-color:var(--warn)}.warn .t{color:var(--warn)}
+.ok{background:var(--okbg);border-color:var(--acc)}
+.tw{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;min-width:540px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 12px;text-align:start;vertical-align:top;font-size:.93rem}
+th{background:var(--okbg)}
+details{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 14px;margin:.5em 0}
+summary{cursor:pointer;color:var(--acc);font-weight:700}
+.dg{direction:ltr;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:.8em 0}
+.dg svg{min-width:700px;width:100%;height:auto;display:block}
+.bx{fill:var(--card);stroke:var(--acc);stroke-width:1.5}.dc{fill:var(--okbg);stroke:var(--acc);stroke-width:1.5}
+.hd{font:700 12.5px Consolas,Menlo,monospace;fill:var(--acc)}.tx{font:11.5px Consolas,Menlo,monospace;fill:var(--fg)}
+.ln{stroke:var(--fg);stroke-width:1.4;fill:none}.ds{stroke-dasharray:5 3}.op{fill:none;stroke:var(--fg)}
+.en{direction:ltr;unicode-bidi:isolate}
+li{margin:.25em 0}
+footer{margin-top:3em;color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1><span class="en" dir="ltr">SQL Server</span>، درس <span class="en" dir="ltr">4: Data Types</span>، الأرقام والنصوص</h1>
+<p class="lead">الدرس بيغطي سلايدات 24 إلى 26 وجزء من 28. جاوب التوقع واشتغل على التمارين، وفي آخر الملف الإجابات.</p>
+<nav><a href="#a">السبب</a><a href="#b">الأرقام</a><a href="#c">النصوص</a><a href="#d">توقّع</a><a href="#e">تمرين 1</a><a href="#f">تمرين 2</a><a href="#g">الشغل الفعلي</a><a href="#z">الإجابات</a></nav>
+<h2 id="a">1) السبب</h2>
+<p>ثلاث مشاكل حقيقية بتتكرر في المشاريع بسبب اختيار نوع بيانات غلط.</p>
+<ul>
+<li>اسم عربي اتخزن علامات استفهام لأن العمود من نوع <span class="en" dir="ltr">VARCHAR</span>.</li>
+<li>مجموع فاتورة طلع فيه فرق قروش لأن السعر متخزن كـ <span class="en" dir="ltr">FLOAT</span>.</li>
+<li>رقم تليفون بدأ بصفر اتخزن من غير الصفر لأن العمود <span class="en" dir="ltr">INT</span>.</li>
+</ul>
+<p>نوع البيانات بيحدد القيم المسموحة، والمساحة، وطريقة المقارنة، وسرعة الاستعلام. وتغييره بعد وجود ملايين الصفوف مكلف.</p>
+<h2 id="b">2) الشرح المختصر: الأرقام</h2>
+<div class="tw"><table>
+<tr><th>النوع</th><th>الحجم</th><th>المدى</th><th>الاستخدام</th></tr>
+<tr><td><span class="en" dir="ltr">TINYINT</span></td><td>1 بايت</td><td>من 0 إلى 255</td><td>حالة، عمر</td></tr>
+<tr><td><span class="en" dir="ltr">SMALLINT</span></td><td>2 بايت</td><td>حوالي 32 ألف</td><td>أعداد صغيرة</td></tr>
+<tr><td><span class="en" dir="ltr">INT</span></td><td>4 بايت</td><td>حوالي 2.1 مليار</td><td>المفتاح الافتراضي</td></tr>
+<tr><td><span class="en" dir="ltr">BIGINT</span></td><td>8 بايت</td><td>حوالي 9 كوادريليون</td><td>جداول ضخمة</td></tr>
+<tr><td><span class="en" dir="ltr">DECIMAL</span></td><td>5 إلى 17</td><td>دقة و<span class="en" dir="ltr">scale</span> محددة</td><td>فلوس وقياسات دقيقة</td></tr>
+<tr><td><span class="en" dir="ltr">FLOAT</span></td><td>8 بايت</td><td>تقريبي</td><td>حسابات علمية</td></tr>
+<tr><td><span class="en" dir="ltr">REAL</span></td><td>4 بايت</td><td>تقريبي</td><td>حسابات علمية صغيرة</td></tr>
+</table></div>
+<p>النوع <span class="en" dir="ltr">DECIMAL</span> بياخد رقمين: الدقة الكلية وعدد الأرقام بعد العلامة العشرية.</p>
+<pre><code>-- 10 digits total, 2 after the decimal point
+DECLARE @Price DECIMAL(10, 2) = 1999.99;
+SELECT @Price AS Price;</code></pre>
+<h2 id="c">3) الشرح المختصر: النصوص</h2>
+<div class="tw"><table>
+<tr><th>النوع</th><th>الطول</th><th>يدعم <span class="en" dir="ltr">Unicode</span></th><th>الحجم</th></tr>
+<tr><td><span class="en" dir="ltr">CHAR</span></td><td>ثابت</td><td>لا</td><td>بايت لكل حرف</td></tr>
+<tr><td><span class="en" dir="ltr">VARCHAR</span></td><td>متغير</td><td>لا</td><td>بايت لكل حرف وإضافة بايتين</td></tr>
+<tr><td><span class="en" dir="ltr">NCHAR</span></td><td>ثابت</td><td>نعم</td><td>بايتين لكل حرف</td></tr>
+<tr><td><span class="en" dir="ltr">NVARCHAR</span></td><td>متغير</td><td>نعم</td><td>بايتين لكل حرف وإضافة بايتين</td></tr>
+</table></div>
+<p>المثال ده بيوضح الفرق مع اللغة العربية.</p>
+<pre><code>CREATE TABLE Demo (NameV VARCHAR(50), NameN NVARCHAR(50));
+INSERT INTO Demo VALUES (N'أحمد', N'أحمد');
+SELECT NameV, NameN FROM Demo;
+-- With a Latin collation, NameV may show ???? while NameN shows the Arabic text</code></pre>
+<p>الحرف <span class="en" dir="ltr">N</span> قبل النص معناه إن النص <span class="en" dir="ltr">Unicode</span>. من غيره السيرفر بيعامل النص كأنه <span class="en" dir="ltr">ANSI</span> ويمكن يفقد الحروف قبل ما يوصل للعمود.</p>
+<div class="box warn"><p><b class="t">تنبيه:</b> النوعين <span class="en" dir="ltr">TEXT</span> و<span class="en" dir="ltr">NTEXT</span> و<span class="en" dir="ltr">IMAGE</span> قديمين ومنتهي دعمهم. استخدم <span class="en" dir="ltr">VARCHAR</span> مع <span class="en" dir="ltr">MAX</span> و<span class="en" dir="ltr">NVARCHAR</span> مع <span class="en" dir="ltr">MAX</span> و<span class="en" dir="ltr">VARBINARY</span> مع <span class="en" dir="ltr">MAX</span> بدلاً منهم.</p></div>
+<h2 id="d">4) توقّع قبل ما تكمل</h2>
+<div class="box ok"><p>لكل استعلام من دول اكتب ناتجك قبل ما تشغله.</p></div>
+<pre><code>-- Q1
+SELECT 5 / 2 AS R1, 5 / 2.0 AS R2;</code></pre>
+<pre><code>-- Q2
+DECLARE @s VARCHAR;
+SET @s = 'Hello';
+SELECT @s AS Result;</code></pre>
+<pre><code>-- Q3
+SELECT LEN('abc   ') AS L, DATALENGTH('abc   ') AS D,
+       CASE WHEN 'abc' = 'abc   ' THEN 'Equal' ELSE 'Different' END AS Cmp;</code></pre>
+<pre><code>-- Q4
+SELECT CASE WHEN CAST(0.1 AS FLOAT) + CAST(0.2 AS FLOAT) = CAST(0.3 AS FLOAT)
+            THEN 'Equal' ELSE 'Not equal' END AS FloatCheck,
+       CASE WHEN 0.1 + 0.2 = 0.3 THEN 'Equal' ELSE 'Not equal' END AS DecimalCheck;</code></pre>
+<pre><code>-- Q5
+SELECT 2147483647 + 1 AS Overflow;</code></pre>
+<h2 id="e">5) تمرين 1: اختار النوع</h2>
+<p>اختار نوع البيانات الأنسب لكل عمود، واكتب سبب الاختيار.</p>
+<ul>
+<li>عمر الشخص.</li>
+<li>سعر المنتج.</li>
+<li>رقم التليفون.</li>
+<li>الإيميل.</li>
+<li>الرقم القومي (14 رقم).</li>
+<li>هل الحساب مفعّل.</li>
+<li>وصف طويل للمنتج.</li>
+<li>مفتاح جدول سجلات يتوقع يوصل لمليارات الصفوف.</li>
+</ul>
+<details><summary>تلميح 1</summary><p>اسأل نفسك لكل عمود: هل هو رقم تُجرى عليه عمليات حسابية، ولا قيمة تعريفية بس شكلها رقم؟</p></details>
+<details><summary>تلميح 2</summary><p>للفلوس فكر في الدقة. للنصوص العربية فكر في <span class="en" dir="ltr">Unicode</span>. للأعمدة اللي ليها حالتين فكر في أصغر نوع.</p></details>
+<h2 id="f">6) تمرين 2: مراجعة كود الـ <span class="en" dir="ltr">AI</span></h2>
+<p>الـ <span class="en" dir="ltr">AI</span> كتب جدول المنتجات ده. فيه سبع مشاكل على الأقل. دور عليها وفسر كل واحدة.</p>
+<pre><code>CREATE TABLE Products (
+    Id INT,
+    Name VARCHAR(50),
+    Price FLOAT,
+    Phone INT,
+    Email CHAR(100),
+    Notes NVARCHAR(MAX),
+    IsActive VARCHAR(5)
+);</code></pre>
+<details><summary>تلميح</summary><p>اقرأ كل عمود لوحده واسأل: النوع ده يحمل القيم الحقيقية بدون فقدان ولا هدر؟ وبعدين بص على الجدول ككل.</p></details>
+<h2 id="g">7) في الشغل الفعلي</h2>
+<ul>
+<li>استخدم <span class="en" dir="ltr">NVARCHAR</span> لأي نص يكتبه المستخدم، خصوصاً لو التطبيق عربي.</li>
+<li>استخدم <span class="en" dir="ltr">DECIMAL</span> للفلوس مع تحديد الدقة، ولا تستخدم <span class="en" dir="ltr">FLOAT</span>.</li>
+<li>خزّن التليفون والرقم القومي كنص، لأنهم معرفات مش أرقام.</li>
+<li>حدد طول مناسب للنصوص. استخدم <span class="en" dir="ltr">MAX</span> للنصوص الطويلة فعلاً فقط.</li>
+<li>اختر أصغر نوع يكفي، لأن الأحجام الصغيرة بتزود سرعة القراءة وبتصغر الـ <span class="en" dir="ltr">indexes</span>.</li>
+</ul>
+<h3>فخ التحويل الضمني</h3>
+<p>لو عمود <span class="en" dir="ltr">Sku</span> من نوع <span class="en" dir="ltr">VARCHAR</span> وقارنته مع <span class="en" dir="ltr">parameter</span> من نوع <span class="en" dir="ltr">NVARCHAR</span>، السيرفر بيحوّل العمود كله لـ <span class="en" dir="ltr">NVARCHAR</span> قبل المقارنة، فبيتجاهل الـ <span class="en" dir="ltr">index</span> وبيعمل <span class="en" dir="ltr">scan</span>. ده بيحصل كتير مع <span class="en" dir="ltr">EF Core</span> و<span class="en" dir="ltr">Dapper</span> لأن النصوص في <span class="en" dir="ltr">C#</span> هي <span class="en" dir="ltr">Unicode</span>.</p>
+<pre><code>modelBuilder.Entity&lt;Product&gt;()
+    .Property(p =&gt; p.Sku)
+    .HasMaxLength(30)
+    .IsUnicode(false); // maps to VARCHAR(30) and avoids implicit conversion</code></pre>
+<p>أخطاء المبتدئين الشائعة:</p>
+<ul>
+<li>إهمال تحديد الطول، فالسيرفر يختار طول افتراضي مفاجئ.</li>
+<li>الاعتماد على <span class="en" dir="ltr">INT</span> للمفاتيح في جداول كبيرة جداً.</li>
+<li>اختيار <span class="en" dir="ltr">CHAR</span> للنصوص المتغيرة فتتحشى بمسافات.</li>
+</ul>
+<p>سؤال إنترفيو متوقع: ما الفرق بين <span class="en" dir="ltr">VARCHAR</span> و<span class="en" dir="ltr">NVARCHAR</span>، ومتى تستخدم كل واحد؟</p>
+<p>المفهوم اللي بعده: أنواع التاريخ والوقت والـ <span class="en" dir="ltr">Collation</span>، وهي موضوع الدرس الجاي.</p>
+<p>أداة <span class="en" dir="ltr">Debugging</span>: في الـ <span class="en" dir="ltr">Execution Plan</span> دور على تحذير <span class="en" dir="ltr">Type conversion in expression</span>. وكمان استعلم عن أنواع الأعمدة بالأمر ده.</p>
+<pre><code>SELECT c.name, t.name AS type_name, c.max_length, c.precision, c.scale
+FROM sys.columns c
+JOIN sys.types t ON t.user_type_id = c.user_type_id
+WHERE c.object_id = OBJECT_ID('dbo.Products');</code></pre>
+<h3>ربط بخبرتك في <span class="en" dir="ltr">Android</span></h3>
+<p><span class="en" dir="ltr">SQLite</span> في <span class="en" dir="ltr">Room</span> مرن في الأنواع، وبيعتمد على فكرة <span class="en" dir="ltr">affinity</span>. أما <span class="en" dir="ltr">SQL Server</span> فصارم، وبيرفض أو بيحوّل القيمة حسب أنواع الأعمدة. فالأخطاء اللي كانت بتعدي في <span class="en" dir="ltr">Android</span> ممكن توقع في <span class="en" dir="ltr">SQL Server</span>.</p>
+<h3>مواكبة مع التطور</h3>
+<ul>
+<li>من <span class="en" dir="ltr">SQL Server 2019</span> تقدر تستخدم <span class="en" dir="ltr">Collation</span> من نوع <span class="en" dir="ltr">UTF8</span> مع <span class="en" dir="ltr">VARCHAR</span>، فبيدعم <span class="en" dir="ltr">Unicode</span> بحجم أصغر في بعض اللغات. ده مش بيعوض دايماً عن <span class="en" dir="ltr">NVARCHAR</span> للنصوص العربية، فقيّم الحجم قبل ما تعتمده.</li>
+<li>السلايد 26 مش بيذكر أنواع <span class="en" dir="ltr">MAX</span>، وكمان مش بيحذر من <span class="en" dir="ltr">MONEY</span>. تجنب <span class="en" dir="ltr">MONEY</span> لأن حساباته بتفقد دقة في القسمة، واستخدم <span class="en" dir="ltr">DECIMAL</span>.</li>
+</ul>
+<h2 id="h">8) اختبار سريع</h2>
+<ol>
+<li>ليه الأفضل تخزين رقم التليفون كنص؟</li>
+<li>إيه اللي بيحصل لو عمود <span class="en" dir="ltr">VARCHAR</span> اتقارن مع قيمة <span class="en" dir="ltr">NVARCHAR</span>؟</li>
+<li>مراجعة من الدرس السابق: ماذا يحدث لو كتبت شرطتين داخل نص بين علامات اقتباس؟</li>
+</ol>
+<h2 id="i">9) اشرح بكلامك</h2>
+<p>اشرحلي كأنك في إنترفيو: ليه <span class="en" dir="ltr">DECIMAL</span> هو الاختيار الصح للفلوس؟ في ثلاث جمل.</p>
+<h2 id="z">10) الإجابات</h2>
+<h3>توقع النتائج</h3>
+<ul>
+<li><span class="en" dir="ltr">Q1</span>: الناتج <span class="en" dir="ltr">R1</span> يساوي 2 لأن القسمة بين رقمين صحيحين بتدي رقم صحيح. و<span class="en" dir="ltr">R2</span> يساوي 2.500000.</li>
+<li><span class="en" dir="ltr">Q2</span>: الناتج الحرف <span class="en" dir="ltr">H</span> فقط. تعريف <span class="en" dir="ltr">VARCHAR</span> بدون طول داخل <span class="en" dir="ltr">DECLARE</span> يعني طول 1.</li>
+<li><span class="en" dir="ltr">Q3</span>: الناتج <span class="en" dir="ltr">L</span> يساوي 3 و<span class="en" dir="ltr">D</span> يساوي 6 والمقارنة <span class="en" dir="ltr">Equal</span>. دالة <span class="en" dir="ltr">LEN</span> بتتجاهل المسافات في الآخر، والمقارنة بين النصين في <span class="en" dir="ltr">SQL Server</span> بتتجاهل مسافات النهاية.</li>
+<li><span class="en" dir="ltr">Q4</span>: نتيجة <span class="en" dir="ltr">FloatCheck</span> هي <span class="en" dir="ltr">Not equal</span>، ونتيجة <span class="en" dir="ltr">DecimalCheck</span> هي <span class="en" dir="ltr">Equal</span>. الأرقام العشرية الثابتة <span class="en" dir="ltr">DECIMAL</span> دقيقة، والـ <span class="en" dir="ltr">FLOAT</span> تقريبي.</li>
+<li><span class="en" dir="ltr">Q5</span>: خطأ <span class="en" dir="ltr">Arithmetic overflow</span>. الرقمين من نوع <span class="en" dir="ltr">INT</span> والمجموع بيتجاوز المدى.</li>
+</ul>
+<h3>تمرين 1</h3>
+<div class="tw"><table>
+<tr><th>العمود</th><th>النوع</th><th>السبب</th></tr>
+<tr><td>العمر</td><td><span class="en" dir="ltr">TINYINT</span></td><td>بين 0 و255 وأصغر حجم</td></tr>
+<tr><td>السعر</td><td><span class="en" dir="ltr">DECIMAL</span></td><td>دقة كاملة للفلوس</td></tr>
+<tr><td>التليفون</td><td><span class="en" dir="ltr">VARCHAR</span></td><td>معرّف، مع الصفر الأول وعلامة زائد</td></tr>
+<tr><td>الإيميل</td><td><span class="en" dir="ltr">VARCHAR</span> أو <span class="en" dir="ltr">NVARCHAR</span></td><td>طول متغير، و<span class="en" dir="ltr">Unicode</span> لو يدعم عناوين دولية</td></tr>
+<tr><td>الرقم القومي</td><td><span class="en" dir="ltr">CHAR</span></td><td>طول ثابت 14 ومعرّف</td></tr>
+<tr><td>مفعّل</td><td><span class="en" dir="ltr">BIT</span></td><td>قيمتين فقط</td></tr>
+<tr><td>وصف طويل</td><td><span class="en" dir="ltr">NVARCHAR</span> مع <span class="en" dir="ltr">MAX</span></td><td>نص طويل و<span class="en" dir="ltr">Unicode</span></td></tr>
+<tr><td>جدول السجلات</td><td><span class="en" dir="ltr">BIGINT</span></td><td><span class="en" dir="ltr">INT</span> هيخلص عند 2.1 مليار</td></tr>
+</table></div>
+<p>أمثلة الكود:</p>
+<pre><code>Age TINYINT NOT NULL,
+Price DECIMAL(10, 2) NOT NULL,
+Phone VARCHAR(20) NULL,
+NationalId CHAR(14) NULL,
+IsActive BIT NOT NULL DEFAULT 1,
+Description NVARCHAR(MAX) NULL,
+LogId BIGINT IDENTITY(1,1)</code></pre>
+<h3>تمرين 2: مشاكل جدول <span class="en" dir="ltr">Products</span></h3>
+<ul>
+<li>مفيش <span class="en" dir="ltr">Primary Key</span>، فالصفوف ممكن تتكرر.</li>
+<li>الاسم <span class="en" dir="ltr">VARCHAR</span> فبيفقد الحروف العربية. الصح <span class="en" dir="ltr">NVARCHAR</span>.</li>
+<li>السعر <span class="en" dir="ltr">FLOAT</span>، وده بيسبب أخطاء قروش. الصح <span class="en" dir="ltr">DECIMAL</span>.</li>
+<li>التليفون <span class="en" dir="ltr">INT</span>، وده يفقد الصفر ولا يتسع للأرقام الطويلة. الصح <span class="en" dir="ltr">VARCHAR</span>.</li>
+<li>الإيميل <span class="en" dir="ltr">CHAR</span> بطول 100، وده بيحشي المسافات. الصح <span class="en" dir="ltr">VARCHAR</span> أو <span class="en" dir="ltr">NVARCHAR</span> بطول مناسب.</li>
+<li>الملاحظات <span class="en" dir="ltr">NVARCHAR</span> مع <span class="en" dir="ltr">MAX</span> في عمود ممكن يكون قصير. حدد طول لو ينفع.</li>
+<li>الحالة <span class="en" dir="ltr">VARCHAR</span> بطول 5 تخزن كلمات، والصح <span class="en" dir="ltr">BIT</span>.</li>
+<li>مفيش <span class="en" dir="ltr">NOT NULL</span> ولا قيود ولا <span class="en" dir="ltr">IDENTITY</span>.</li>
+</ul>
+<pre><code>CREATE TABLE Products (
+    Id INT IDENTITY(1,1) CONSTRAINT PK_Products PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL,
+    Price DECIMAL(10, 2) NOT NULL CONSTRAINT CK_Products_Price CHECK (Price &gt;= 0),
+    Phone VARCHAR(20) NULL,
+    Email VARCHAR(256) NULL,
+    Notes NVARCHAR(1000) NULL,
+    IsActive BIT NOT NULL DEFAULT 1
+);</code></pre>
+<h3>الاختبار السريع</h3>
+<ul>
+<li>لأنه معرّف مش رقم للحساب، وبيبدأ غالباً بصفر، وبيحتوي على علامة زائد أو مسافات.</li>
+<li>السيرفر بيحوّل عمود <span class="en" dir="ltr">VARCHAR</span> إلى <span class="en" dir="ltr">NVARCHAR</span> لكل صف قبل المقارنة، فبيتجاهل الـ <span class="en" dir="ltr">index</span> وبيعمل <span class="en" dir="ltr">scan</span>.</li>
+<li>الشرطتين جزء من النص ولا تبدأ تعليق.</li>
+</ul>
+<h3>نموذج إجابة الإنترفيو</h3>
+<p><span class="en" dir="ltr">FLOAT</span> نوع تقريبي بيخزن الأرقام بتمثيل ثنائي، فبعض القيم العشرية زي 0.1 مش بتتخزن بدقة وبتتجمع فيها أخطاء صغيرة. <span class="en" dir="ltr">DECIMAL</span> بيخزن الأرقام بدقة ثابتة بالتمثيل العشري.</p>
+<p>فالفلوس لازم تتحسب بدقة في القروش، ولذلك بنستخدم <span class="en" dir="ltr">DECIMAL</span> مع تحديد الدقة والـ <span class="en" dir="ltr">scale</span>.</p>
+<footer>الدرس الجاي: <span class="en" dir="ltr">Data Types</span> الجزء الثاني، التاريخ والوقت والأنواع الأخرى واختيار النوع المناسب. الكود من فهمي ولم أشغله هنا.</footer>
+</main>
+</body>
+</html>

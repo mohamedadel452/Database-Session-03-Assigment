@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<title>SQL Server درس 3: Comments</title>
+<style>
+:root{--bg:#f6f7f4;--fg:#1d2327;--mut:#5b6670;--card:#fff;--line:#d9ded8;--acc:#0b6b5c;--warn:#a4440f;--warnbg:#fdf0e6;--code:#10201c;--codefg:#d7efe6;--okbg:#e6f4ef}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--fg:#e4ebe8;--mut:#9aa8a3;--card:#1a2320;--line:#2c3834;--acc:#4fc2a8;--warn:#f0a066;--warnbg:#2b2118;--code:#0b1210;--okbg:#17302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.9 "Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:900px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:1.9rem;line-height:1.4;margin:.2em 0}
+h2{font-size:1.4rem;margin:2.2em 0 .5em;padding-inline-start:12px;border-inline-start:5px solid var(--acc)}
+h3{font-size:1.05rem;margin:1.5em 0 .2em;color:var(--acc)}
+p{margin:.55em 0}.lead{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav a{color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:3px 12px;border-radius:6px;font-size:.88rem}
+pre{direction:ltr;text-align:left;background:var(--code);color:var(--codefg);padding:13px 16px;border-radius:8px;overflow-x:auto;font:13.5px/1.55 Consolas,Menlo,monospace;margin:.6em 0}
+code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,Menlo,monospace;font-size:.9em;background:var(--okbg);padding:1px 6px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.box{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 16px;margin:1em 0}
+.warn{background:var(--warnbg);border-color:var(--warn)}.warn .t{color:var(--warn)}
+.ok{background:var(--okbg);border-color:var(--acc)}
+.tw{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;min-width:540px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 12px;text-align:start;vertical-align:top;font-size:.93rem}
+th{background:var(--okbg)}
+details{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 14px;margin:.5em 0}
+summary{cursor:pointer;color:var(--acc);font-weight:700}
+.dg{direction:ltr;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:.8em 0}
+.dg svg{min-width:700px;width:100%;height:auto;display:block}
+.bx{fill:var(--card);stroke:var(--acc);stroke-width:1.5}.dc{fill:var(--okbg);stroke:var(--acc);stroke-width:1.5}
+.hd{font:700 12.5px Consolas,Menlo,monospace;fill:var(--acc)}.tx{font:11.5px Consolas,Menlo,monospace;fill:var(--fg)}
+.ln{stroke:var(--fg);stroke-width:1.4;fill:none}.ds{stroke-dasharray:5 3}.op{fill:none;stroke:var(--fg)}
+.en{direction:ltr;unicode-bidi:isolate}
+li{margin:.25em 0}
+footer{margin-top:3em;color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1><span class="en" dir="ltr">SQL Server</span>، درس 3: الـ <span class="en" dir="ltr">Comments</span></h1>
+<p class="lead">الدرس بيغطي سلايدات 20 إلى 23. جاوب التوقع واشتغل على التمارين، وفي آخر الملف الإجابات الكاملة.</p>
+<nav><a href="#a">السبب</a><a href="#b">الشرح</a><a href="#c">توقّع</a><a href="#d">تمرين 1</a><a href="#e">تمرين 2</a><a href="#f">الشغل الفعلي</a><a href="#h">اختبار</a><a href="#z">الإجابات</a></nav>
+<h2 id="a">1) السبب</h2>
+<p>مطور حب يختبر الـ <span class="en" dir="ltr">DELETE</span> بشكل مؤقت فعطّل شرط الـ <span class="en" dir="ltr">WHERE</span> بتعليق. بص على السطر ده.</p>
+<pre><code>DELETE FROM Orders -- WHERE OrderId = 5</code></pre>
+<p>الشرط اتحول لتعليق، فالأمر بقى يمسح كل صفوف الجدول. وده بيحصل فعلاً في الإنتاج. لازم نفهم بالظبط التعليق بيبدأ فين وبينتهي فين.</p>
+<h2 id="b">2) الشرح المختصر</h2>
+<p>التعليقات نصوص مش بتتنفذ. بتستخدمها لشرح قاعدة عمل، أو لتعطيل كود مؤقتاً. فيه نوعين.</p>
+<div class="tw"><table>
+<tr><th>النوع</th><th>بيبدأ بـ</th><th>بينتهي</th><th>يدعم تداخل</th></tr>
+<tr><td>سطر واحد</td><td>شرطتين</td><td>آخر السطر</td><td>لا ينطبق</td></tr>
+<tr><td>متعدد الأسطر</td><td>شرطة ونجمة</td><td>نجمة وشرطة</td><td>نعم</td></tr>
+</table></div>
+<p>مثال التعليق ذو السطر الواحد:</p>
+<pre><code>-- Get active customers only
+SELECT CustomerId, CustomerName
+FROM Customers
+WHERE IsActive = 1; -- filter inactive accounts</code></pre>
+<p>مثال التعليق المتعدد الأسطر:</p>
+<pre><code>/*
+   Report: monthly sales per customer
+   Owner: Data team
+*/
+SELECT CustomerId, SUM(Total) AS MonthlyTotal
+FROM Orders
+GROUP BY CustomerId;</code></pre>
+<p>التعليق بيتجاهله المحرك وقت التنفيذ. ومحتواه ممكن يحتوي أي كلام حتى لو كان شبه كود.</p>
+<h2 id="c">3) توقّع قبل ما تكمل</h2>
+<div class="box ok"><p>في <span class="en" dir="ltr">C#</span> و<span class="en" dir="ltr">Java</span> التعليق المتعدد الأسطر مش بيقبل التداخل. بص على الكود ده في <span class="en" dir="ltr">SQL Server</span>.</p></div>
+<pre><code>SELECT 1 AS Result /* outer /* inner */ still outer */;</code></pre>
+<p>إيه رأيك هيحصل؟ هل هيرجع نتيجة ولا هيطلع خطأ؟ ولو عندك خبرة في <span class="en" dir="ltr">Kotlin</span>، قارنه بسلوك <span class="en" dir="ltr">Kotlin</span>.</p>
+<h2 id="d">4) تمرين 1: توقع النتيجة</h2>
+<p>اكتب ناتج كل استعلام من الثلاثة بدون ما تشغلهم.</p>
+<pre><code>-- Query A
+SELECT 1 AS A -- , 2 AS B</code></pre>
+<pre><code>-- Query B
+SELECT 'Hello -- World' AS Msg;</code></pre>
+<pre><code>-- Query C
+SELECT /* skip */ 5 /* more */ + 3 AS Total;</code></pre>
+<details><summary>تلميح 1</summary><p>اسأل نفسك: أين يبدأ التعليق بالظبط، وهل هو داخل نص بين علامات اقتباس؟</p></details>
+<details><summary>تلميح 2</summary><p>المحرك بيقرأ النص من اليسار لليمين. علامات الاقتباس بتحمي أي حاجة جواها من إنها تتفسر كتعليق.</p></details>
+<h2 id="e">5) تمرين 2: فخ الـ <span class="en" dir="ltr">GO</span></h2>
+<p>في <span class="en" dir="ltr">SSMS</span> شغّل الكود ده كامل. إيه اللي هيحصل وليه؟</p>
+<pre><code>/*
+SELECT 1
+GO
+SELECT 2
+*/
+SELECT 3;</code></pre>
+<details><summary>تلميح 1</summary><p>الكلمة <span class="en" dir="ltr">GO</span> مش أمر <span class="en" dir="ltr">T-SQL</span>. فكر مين اللي بيفهمها.</p></details>
+<details><summary>تلميح 2</summary><p>الأداة بتقسم النص لـ <span class="en" dir="ltr">batches</span> قبل ما تبعته للسيرفر. كل <span class="en" dir="ltr">batch</span> بيوصل للسيرفر لوحده.</p></details>
+<h2 id="f">6) في الشغل الفعلي</h2>
+<ul>
+<li>اكتب التعليق ليشرح السبب، مش ليعيد وصف الكود. مثال التعليق الجيد هو قاعدة العمل أو رقم التذكرة.</li>
+<li>اكتب رأس تعريفي في كل <span class="en" dir="ltr">stored procedure</span> يوضح الغرض والتعديلات.</li>
+<li>تجنب ترك كود قديم معطّل بتعليقات. استخدم <span class="en" dir="ltr">Git</span> بدل كده.</li>
+<li>لا تكتب أسرار مثل كلمات المرور في التعليقات.</li>
+</ul>
+<p>في <span class="en" dir="ltr">EF Core</span> تقدر تضيف تعليق للاستعلام عشان تتعرف عليه في السجلات:</p>
+<pre><code>var orders = await db.Orders
+    .TagWith("Dashboard: latest orders")
+    .OrderByDescending(o =&gt; o.OrderDate)
+    .Take(10)
+    .ToListAsync();</code></pre>
+<p>الـ <span class="en" dir="ltr">SQL</span> الناتج بيحتوي على تعليق في أوله، فتقدر تلاقيه بسهولة في <span class="en" dir="ltr">Query Store</span> أو في <span class="en" dir="ltr">Profiler</span>.</p>
+<p>أخطاء المبتدئين الشائعة:</p>
+<ul>
+<li>نسيان إغلاق التعليق المتعدد، فيطلع خطأ <span class="en" dir="ltr">Missing end comment mark</span>.</li>
+<li>تعطيل جزء من جملة <span class="en" dir="ltr">DELETE</span> أو <span class="en" dir="ltr">UPDATE</span> بالتعليق وترك الباقي يشتغل.</li>
+<li>الاعتماد على التعليق في إخفاء كود حساس بدل حذفه.</li>
+</ul>
+<h3>ربط بالأمان</h3>
+<p>الشرطتين هما سلاح مهاجم <span class="en" dir="ltr">SQL Injection</span>. بيحط تعليق عشان يلغي باقي الاستعلام.</p>
+<pre><code>// Vulnerable pattern, never do this
+var sql = "SELECT * FROM Users WHERE Name = '" + name + "' AND Password = '" + pwd + "'";
+// Input name is: admin' --
+// Result: the password check becomes a SQL comment</code></pre>
+<p>الحل هو الـ <span class="en" dir="ltr">parameters</span> دايماً.</p>
+<pre><code>var cmd = new SqlCommand("SELECT * FROM Users WHERE Name = @name AND PasswordHash = @hash", con);
+cmd.Parameters.AddWithValue("@name", name);
+cmd.Parameters.AddWithValue("@hash", hash);</code></pre>
+<p>سؤال إنترفيو متوقع: هل التعليقات بتأثر على أداء الاستعلام؟</p>
+<p>أداة <span class="en" dir="ltr">Debugging</span> مرتبطة: بتقدر تقرأ التعليقات اللي في تعريف الـ <span class="en" dir="ltr">stored procedure</span> بالأمر ده.</p>
+<pre><code>EXEC sp_helptext 'dbo.GetOrders';</code></pre>
+<h2 id="g">7) مواكبة مع التطور وتصحيح للسلايد</h2>
+<ul>
+<li>السلايد 23 بيقول إن التعليقات بتتجاهل تماماً. ده صحيح وقت التنفيذ، لكن النص بيتخزن في تعريف الـ <span class="en" dir="ltr">stored procedure</span> وبيظهر في الـ <span class="en" dir="ltr">plan cache</span> كجزء من نص الاستعلام.</li>
+<li>استعلامين متطابقين لكن تعليقاتهم مختلفة بيعتبرهم السيرفر نصين مختلفين، فبيعمل <span class="en" dir="ltr">plan</span> منفصل لكل واحد في الاستعلامات الـ <span class="en" dir="ltr">ad hoc</span>.</li>
+<li>الأدوات الحديثة بتعتمد على التعليقات كـ <span class="en" dir="ltr">tags</span> للتتبع، زي <span class="en" dir="ltr">TagWith</span> في <span class="en" dir="ltr">EF Core</span>.</li>
+</ul>
+<h2 id="h">8) اختبار سريع</h2>
+<ol>
+<li>إيه اللي بيحصل لو كتبت شرطتين داخل نص بين علامات اقتباس؟</li>
+<li>إيه الفرق بين التعليق ذو السطر الواحد والمتعدد من حيث التداخل؟</li>
+<li>مراجعة من الدرس السابق: ليه ملف <span class="en" dir="ltr">Log</span> في وضع <span class="en" dir="ltr">Full recovery</span> بيكبر من غير <span class="en" dir="ltr">Log backup</span>؟</li>
+</ol>
+<h2 id="i">9) اشرح بكلامك</h2>
+<p>اشرحلي كأنك في إنترفيو: ليه الأفضل إن التعليق يشرح السبب مش الكود نفسه؟ وإزاي التعليقات ممكن تكون ثغرة أمنية؟ في ثلاث جمل.</p>
+<h2 id="z">10) الإجابات</h2>
+<h3>التوقع</h3>
+<p>الاستعلام بيرجع نتيجة قيمتها 1 بدون خطأ. <span class="en" dir="ltr">SQL Server</span> بيدعم تداخل التعليقات المتعددة، فالتعليق الداخلي بيتقفل بالأول والخارجي بعده. ده شبه <span class="en" dir="ltr">Kotlin</span> اللي كمان بيدعم التداخل، بينما <span class="en" dir="ltr">Java</span> و<span class="en" dir="ltr">C#</span> لا.</p>
+<h3>تمرين 1</h3>
+<ul>
+<li>في <span class="en" dir="ltr">Query A</span> الناتج عمود واحد اسمه <span class="en" dir="ltr">A</span> وقيمته 1. الجزء بعد الشرطتين اتحول لتعليق فعمود <span class="en" dir="ltr">B</span> مش موجود.</li>
+<li>في <span class="en" dir="ltr">Query B</span> الناتج النص كامل <span class="en" dir="ltr">Hello</span> -- <span class="en" dir="ltr">World</span>. الشرطتين جوه علامات اقتباس فهم جزء من النص.</li>
+<li>في <span class="en" dir="ltr">Query C</span> الناتج 8. التعليقات اتتجاهلت وبقى الاستعلام يجمع 5 و3.</li>
+</ul>
+<h3>تمرين 2</h3>
+<p>هيطلع خطأ. الأداة <span class="en" dir="ltr">SSMS</span> بتقسم النص عند كل سطر فيه <span class="en" dir="ltr">GO</span> فقط، حتى لو كان داخل تعليق. فالـ <span class="en" dir="ltr">batch</span> الأول بيبقى ناقصه إغلاق التعليق، والـ <span class="en" dir="ltr">batch</span> التاني فيه نجمة وشرطة ورا بدون بداية. الحل إن ما تكتبش <span class="en" dir="ltr">GO</span> جوه تعليق، أو تستخدم التعليق ذو الشرطتين لكل سطر.</p>
+<pre><code>-- SELECT 1
+-- GO
+-- SELECT 2
+SELECT 3;</code></pre>
+<h3>فخ الـ <span class="en" dir="ltr">DELETE</span></h3>
+<p>الأمر بيمسح كل صفوف <span class="en" dir="ltr">Orders</span> لأن شرط الـ <span class="en" dir="ltr">WHERE</span> اتحول لتعليق. الحماية: اكتب الـ <span class="en" dir="ltr">WHERE</span> أولاً، واستخدم <span class="en" dir="ltr">transaction</span> وراجع عدد الصفوف قبل الـ <span class="en" dir="ltr">Commit</span>، ولا تعطّل شروط الأوامر المدمّرة بتعليق أبداً.</p>
+<pre><code>BEGIN TRAN;
+DELETE FROM Orders WHERE OrderId = 5;
+SELECT @@ROWCOUNT AS DeletedRows; -- should be 1
+-- COMMIT only if the count is correct, otherwise ROLLBACK
+ROLLBACK;</code></pre>
+<h3>سؤال الإنترفيو</h3>
+<p>التعليقات مش بتأثر على سرعة تنفيذ الاستعلام لأن المحرك بيتجاهلها. لكنها جزء من نص الاستعلام، فبتأثر على مطابقة الـ <span class="en" dir="ltr">plan cache</span> للاستعلامات <span class="en" dir="ltr">ad hoc</span>، يعني تعليق مختلف يؤدي إلى <span class="en" dir="ltr">plan</span> مختلف.</p>
+<h3>الاختبار السريع</h3>
+<ul>
+<li>الشرطتين داخل النص بين علامات الاقتباس مش بتبدأ تعليق، وبتتعامل كجزء من القيمة.</li>
+<li>التعليق ذو السطر الواحد مفيهوش تداخل لأنه بينتهي مع السطر. المتعدد الأسطر بيدعم التداخل في <span class="en" dir="ltr">SQL Server</span>.</li>
+<li>لأن السيرفر بيحتفظ بسجلات <span class="en" dir="ltr">Log</span> اللي محتاجها عشان استرجاع لأي لحظة زمنية، ومبيعيدش استخدامها إلا بعد <span class="en" dir="ltr">Log backup</span>.</li>
+</ul>
+<h3>نموذج إجابة الإنترفيو</h3>
+<p>الكود بيشرح ماذا يفعل، والتعليق مهمته يشرح لماذا كُتب بالشكل ده، زي قاعدة عمل أو قرار تصميم. وصف الكود نفسه بيتقادم وبيتعارض مع الكود بعد أول تعديل.</p>
+<p>ومن ناحية الأمان، الشرطتين بيستخدمها المهاجم في <span class="en" dir="ltr">SQL Injection</span> عشان يلغي باقي الاستعلام. الحماية هي استخدام <span class="en" dir="ltr">parameters</span> بدل تجميع النصوص.</p>
+<footer>الدرس الجاي: <span class="en" dir="ltr">Data Types</span> الجزء الأول (الأرقام والنصوص). الكود من فهمي ولم أشغله هنا.</footer>
+</main>
+</body>
+</html>

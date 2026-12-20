@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<title>SQL Server درس 2: ملفات الـ Database</title>
+<style>
+:root{--bg:#f6f7f4;--fg:#1d2327;--mut:#5b6670;--card:#fff;--line:#d9ded8;--acc:#0b6b5c;--warn:#a4440f;--warnbg:#fdf0e6;--code:#10201c;--codefg:#d7efe6;--okbg:#e6f4ef}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--fg:#e4ebe8;--mut:#9aa8a3;--card:#1a2320;--line:#2c3834;--acc:#4fc2a8;--warn:#f0a066;--warnbg:#2b2118;--code:#0b1210;--okbg:#17302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.9 "Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:900px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:1.9rem;line-height:1.4;margin:.2em 0}
+h2{font-size:1.4rem;margin:2.2em 0 .5em;padding-inline-start:12px;border-inline-start:5px solid var(--acc)}
+h3{font-size:1.05rem;margin:1.5em 0 .2em;color:var(--acc)}
+p{margin:.55em 0}.lead{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav a{color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:3px 12px;border-radius:6px;font-size:.88rem}
+pre{direction:ltr;text-align:left;background:var(--code);color:var(--codefg);padding:13px 16px;border-radius:8px;overflow-x:auto;font:13.5px/1.55 Consolas,Menlo,monospace;margin:.6em 0}
+code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,Menlo,monospace;font-size:.9em;background:var(--okbg);padding:1px 6px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.box{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 16px;margin:1em 0}
+.warn{background:var(--warnbg);border-color:var(--warn)}.warn .t{color:var(--warn)}
+.ok{background:var(--okbg);border-color:var(--acc)}
+.tw{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;min-width:540px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 12px;text-align:start;vertical-align:top;font-size:.93rem}
+th{background:var(--okbg)}
+details{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 14px;margin:.5em 0}
+summary{cursor:pointer;color:var(--acc);font-weight:700}
+.dg{direction:ltr;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:.8em 0}
+.dg svg{min-width:700px;width:100%;height:auto;display:block}
+.bx{fill:var(--card);stroke:var(--acc);stroke-width:1.5}.dc{fill:var(--okbg);stroke:var(--acc);stroke-width:1.5}
+.hd{font:700 12.5px Consolas,Menlo,monospace;fill:var(--acc)}.tx{font:11.5px Consolas,Menlo,monospace;fill:var(--fg)}
+.ln{stroke:var(--fg);stroke-width:1.4;fill:none}.ds{stroke-dasharray:5 3}.op{fill:none;stroke:var(--fg)}
+.en{direction:ltr;unicode-bidi:isolate}
+li{margin:.25em 0}
+footer{margin-top:3em;color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1><span class="en" dir="ltr">SQL Server</span>، درس 2: ملفات الـ <span class="en" dir="ltr">Database</span> و <span class="en" dir="ltr">Log</span></h1>
+<p class="lead">درس قصير ومركّز. اشتغل بالترتيب: جاوب التوقع، حل التمارين، وفي آخر الملف الإجابات الكاملة للمقارنة.</p>
+<nav><a href="#a">السبب</a><a href="#b">الشرح</a><a href="#c">توقّع</a><a href="#d">تمرين 1</a><a href="#e">تمرين 2</a><a href="#f">الشغل الفعلي</a><a href="#i">مراجعة <span class="en" dir="ltr">AI</span></a><a href="#j">اختبار</a><a href="#z">الإجابات</a></nav>
+<h2 id="a">1) السبب</h2>
+<p>تخيل إن التطبيق وقف في الإنتاج، وكل عملية كتابة بترجع خطأ. ده الخطأ اللي بيظهر في السجل:</p>
+<pre><code>The transaction log for database 'Shop' is full due to 'LOG_BACKUP'.</code></pre>
+<p>معنى الرسالة إن ملف <span class="en" dir="ltr">Log</span> كبر لحد ما قرص السيرفر امتلأ أو وصل لحده الأقصى. فمفيش مكان يتسجل فيه أي تعديل جديد، وكل عمليات الكتابة بتفشل.</p>
+<p>الدرس ده بيجاوب على سؤال واحد: ليه الملفات دي موجودة، وإزاي نظبطها عشان الحاجة دي متحصلش.</p>
+<h2 id="b">2) الشرح المختصر</h2>
+<p>أي <span class="en" dir="ltr">database</span> في <span class="en" dir="ltr">SQL Server</span> عبارة عن ملفين على الأقل. ملف للبيانات وملف للتعديلات.</p>
+<div class="tw"><table>
+<tr><th>الملف</th><th>الامتداد</th><th>الدور</th><th>الحد الأدنى</th></tr>
+<tr><td><span class="en" dir="ltr">Primary</span></td><td><span class="en" dir="ltr">mdf</span></td><td>بيانات الجداول وبيانات النظام</td><td>واحد</td></tr>
+<tr><td><span class="en" dir="ltr">Secondary</span></td><td><span class="en" dir="ltr">ndf</span></td><td>بيانات إضافية، اختياري</td><td>صفر</td></tr>
+<tr><td><span class="en" dir="ltr">Transaction Log</span></td><td><span class="en" dir="ltr">ldf</span></td><td>سجل كل التعديلات</td><td>واحد</td></tr>
+</table></div>
+<p>مثال واحد واضح: إنشاء <span class="en" dir="ltr">database</span> بأحجام ثابتة بدل الاعتماد على الافتراضي.</p>
+<pre><code>-- Create a database with fixed sizes and fixed growth
+CREATE DATABASE ShopDb
+ON PRIMARY
+(
+    NAME = ShopDb_data,
+    FILENAME = 'C:\SqlData\ShopDb.mdf',
+    SIZE = 512MB,
+    FILEGROWTH = 256MB
+)
+LOG ON
+(
+    NAME = ShopDb_log,
+    FILENAME = 'C:\SqlLogs\ShopDb.ldf',
+    SIZE = 256MB,
+    FILEGROWTH = 128MB
+);</code></pre>
+<p>وده استعلام يوريك الملفات وأحجامها بعد الإنشاء.</p>
+<pre><code>-- size is stored in 8 KB pages
+SELECT name, type_desc, size * 8 / 1024 AS size_mb, growth, is_percent_growth
+FROM ShopDb.sys.database_files;</code></pre>
+<p>الفكرة الأساسية إن أي تعديل بيتكتب في ملف <span class="en" dir="ltr">Log</span> الأول، وبعدين بيوصل لملف البيانات. ده بيسمى <span class="en" dir="ltr">WAL</span>، وبيخلي السيرفر يرجع سليم بعد أي انهيار.</p>
+<h2 id="c">3) توقّع قبل ما تكمل</h2>
+<div class="box ok"><p>عندك <span class="en" dir="ltr">database</span> في وضع <span class="en" dir="ltr">Full recovery</span>، وعملت <span class="en" dir="ltr">Backup</span> كامل مرة واحدة. بعد كده نفذ التطبيق ملايين عمليات تعديل، ومفيش أي <span class="en" dir="ltr">Log backup</span> اتعمل.</p>
+<p>إيه رأيك هيحصل لحجم ملف <span class="en" dir="ltr">Log</span>؟ وليه؟ اكتب إجابتك بكلامك قبل ما تدور عليها.</p></div>
+<h2 id="d">4) تمرين 1: اكتب الأمر بنفسك</h2>
+<p>اكتب أمر ينشئ <span class="en" dir="ltr">database</span> اسمها <span class="en" dir="ltr">LibraryDb</span> بالمواصفات دي.</p>
+<ul>
+<li>ملف بيانات أولي حجمه <span class="en" dir="ltr">200 MB</span> وينمو <span class="en" dir="ltr">100 MB</span> كل مرة.</li>
+<li>ملف <span class="en" dir="ltr">Log</span> أولي حجمه <span class="en" dir="ltr">100 MB</span> وينمو <span class="en" dir="ltr">50 MB</span> كل مرة.</li>
+<li>بعد الإنشاء استعلم عن الملفات وأحجامها.</li>
+</ul>
+<details><summary>تلميح 1</summary><p>الكلمات المفتاحية اللي هتحتاجها موجودة هنا. دور على كل واحدة في المثال فوق.</p>
+<pre><code>ON PRIMARY
+LOG ON
+SIZE
+FILEGROWTH</code></pre></details>
+<details><summary>تلميح 2</summary><p>كل ملف ليه بلوك أقواس خاص بيه، وكل بلوك فيه اسم منطقي ومسار فعلي. لو الأمر اتنفذ بنجاح، الاستعلام اللي في المثال بيتأكد من الأرقام.</p></details>
+<p>جرّب بنفسك الأول. الحل الكامل في آخر الملف تحت عنوان الإجابات.</p>
+<h2 id="e">5) تمرين 2: مشكلة في الإنتاج</h2>
+<p>ملف <span class="en" dir="ltr">Log</span> حجمه <span class="en" dir="ltr">180 GB</span> في <span class="en" dir="ltr">database</span> إنتاج، ومعظم المساحة فاضية فعلياً لكنها مش بتتعاد استخدامها. السيرفر في <span class="en" dir="ltr">Full recovery</span>.</p>
+<p>المطلوب: اكتب استعلام يعرفك ليه السيرفر مش قادر يعيد استخدام مساحة <span class="en" dir="ltr">Log</span>، واذكر ثلاث أسباب محتملة. الحل في آخر الملف.</p>
+<details><summary>تلميح 1</summary><p>فيه عمود في جدول <span class="en" dir="ltr">system</span> بيشرح سبب الانتظار لكل <span class="en" dir="ltr">database</span>. الجدول ده بيسرد كل الـ <span class="en" dir="ltr">databases</span> على السيرفر.</p></details>
+<details><summary>تلميح 2</summary><p>القيم اللي ممكن تظهر في العمود ده بتشبه القائمة دي. دور على معنى كل واحدة.</p>
+<pre><code>LOG_BACKUP
+ACTIVE_TRANSACTION
+REPLICATION</code></pre></details>
+<h2 id="f">6) في الشغل الفعلي</h2>
+<p>الممارسات المتبعة في الإنتاج:</p>
+<ul>
+<li>حدد حجم ابتدائي مناسب لتوقعك، ولا تعتمد على الـ <span class="en" dir="ltr">Autogrowth</span> كأنه الوضع العادي.</li>
+<li>استخدم قيمة ثابتة بالـ <span class="en" dir="ltr">MB</span> للنمو، ولا تستخدم نسبة مئوية.</li>
+<li>ضع ملف <span class="en" dir="ltr">Log</span> على قرص منفصل وسريع.</li>
+<li>اعمل <span class="en" dir="ltr">Log backup</span> بانتظام لو الوضع <span class="en" dir="ltr">Full</span>.</li>
+<li>راقب مساحة <span class="en" dir="ltr">Log</span> بشكل دوري.</li>
+</ul>
+<p>أخطاء المبتدئين الشائعة:</p>
+<ul>
+<li>اختيار النمو بنسبة مئوية، فالنمو بيكبر مع كبر الملف وبيتوقف النظام لحظة كل مرة.</li>
+<li>تشغيل <span class="en" dir="ltr">Auto Shrink</span>، فالملف بيتقلص وبيكبر تاني بشكل متكرر ويعمل <span class="en" dir="ltr">fragmentation</span>.</li>
+<li>وضع <span class="en" dir="ltr">Full recovery</span> من غير خطة <span class="en" dir="ltr">Log backup</span>.</li>
+<li>وضع ملف البيانات وملف <span class="en" dir="ltr">Log</span> على نفس القرص.</li>
+</ul>
+<p>سؤال إنترفيو متوقع: ليه ملف <span class="en" dir="ltr">Log</span> بيكبر ومبيصغرش لوحده؟</p>
+<p>المفهوم اللي بعده: <span class="en" dir="ltr">Recovery Model</span> والـ <span class="en" dir="ltr">Backup</span>، وهنتكلم عنهم في الدرس الجاي.</p>
+<p>أداة <span class="en" dir="ltr">Debugging</span> مرتبطة بالموضوع: الأمر ده بيعرض نسبة استخدام <span class="en" dir="ltr">Log</span> لكل <span class="en" dir="ltr">database</span>.</p>
+<pre><code>DBCC SQLPERF(LOGSPACE);</code></pre>
+<h2 id="g">7) ربطها بخبرتك في <span class="en" dir="ltr">Android</span></h2>
+<p><span class="en" dir="ltr">Room</span> على <span class="en" dir="ltr">Android</span> بيستخدم <span class="en" dir="ltr">SQLite</span>، و<span class="en" dir="ltr">SQLite</span> عنده نفس الفكرة بالظبط. في وضع <span class="en" dir="ltr">WAL</span> بيتكتب التعديل في ملف جنب الملف الأساسي قبل ما يتدمج فيه.</p>
+<pre><code>Room.databaseBuilder(context, AppDb::class.java, "app.db")
+    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+    .build()</code></pre>
+<p>الفرق إن <span class="en" dir="ltr">SQLite</span> ملف واحد في الغالب وبيشتغل على جهاز واحد، أما <span class="en" dir="ltr">SQL Server</span> فبيدير ملفات متعددة لمستخدمين كتير في نفس الوقت.</p>
+<h2 id="h">8) مواكبة مع التطور</h2>
+<ul>
+<li>من <span class="en" dir="ltr">SQL Server 2016</span> الافتراضي للنمو هو <span class="en" dir="ltr">64 MB</span> لملف البيانات وملف <span class="en" dir="ltr">Log</span>. قبل كده كان نسبة مئوية.</li>
+<li>من <span class="en" dir="ltr">SQL Server 2022</span> نمو ملف <span class="en" dir="ltr">Log</span> لحد <span class="en" dir="ltr">64 MB</span> بيستفيد من <span class="en" dir="ltr">Instant File Initialization</span>، يعني أسرع.</li>
+<li>الكورس غالباً بيعرض <span class="en" dir="ltr">Auto Grow</span> كأنه عملية خلفية. ده مش دقيق، هو خاصية في إعدادات الملف.</li>
+<li>راجع توثيق <span class="en" dir="ltr">Microsoft</span> قبل ما تعتمد على أرقام معينة، لأنها بتتغير بين الإصدارات.</li>
+</ul>
+<h2 id="i">9) تمرين مراجعة كود الـ <span class="en" dir="ltr">AI</span></h2>
+<p>الـ <span class="en" dir="ltr">AI</span> كتب السكريبت ده لإعداد <span class="en" dir="ltr">database</span> جديدة. فيه أكتر من مشكلة. ماتقولش لنفسك إنه شغال، دور على المشاكل وفسر كل واحدة، وبعدين قارن قايمتك بالإجابات في آخر الملف.</p>
+<pre><code>CREATE DATABASE ShopDb
+ON PRIMARY (NAME = ShopDb_data, FILENAME = 'D:\Data\ShopDb.mdf', SIZE = 8MB, FILEGROWTH = 10%)
+LOG ON (NAME = ShopDb_log, FILENAME = 'D:\Data\ShopDb.ldf', SIZE = 1MB, FILEGROWTH = 10%);
+GO
+ALTER DATABASE ShopDb SET AUTO_SHRINK ON;
+ALTER DATABASE ShopDb SET RECOVERY FULL;
+GO
+-- Nightly maintenance job
+DBCC SHRINKDATABASE (ShopDb);</code></pre>
+<h2 id="j">10) اختبار سريع</h2>
+<ol>
+<li>إيه الفرق بين ملف <span class="en" dir="ltr">mdf</span> وملف <span class="en" dir="ltr">ldf</span> من حيث الدور؟</li>
+<li>ليه <span class="en" dir="ltr">Auto Shrink</span> مش مفضل في الإنتاج؟</li>
+<li>مراجعة: في علاقة واحد لمتعدد، الـ <span class="en" dir="ltr">Foreign Key</span> بيتحط في أنهي جدول؟ وليه؟</li>
+</ol>
+<h2 id="k">11) اشرح بكلامك</h2>
+<p>اشرحلي كأنك في إنترفيو: إيه هي <span class="en" dir="ltr">WAL</span>، وليه <span class="en" dir="ltr">SQL Server</span> بيكتب في <span class="en" dir="ltr">Log</span> قبل ملف البيانات؟ في أربع جمل بالكتير.</p>
+<h2 id="z">12) الإجابات</h2>
+<p>جرّب كل تمرين بنفسك الأول، وبعدين ارجع هنا وقارن.</p>
+<h3>إجابة سؤال التوقع</h3>
+<p>ملف <span class="en" dir="ltr">Log</span> هيكبر باستمرار لحد ما يملأ القرص أو يوصل لحده الأقصى، وبعدها كل عمليات الكتابة هتفشل بالخطأ رقم 9002.</p>
+<p>السبب إن في وضع <span class="en" dir="ltr">Full recovery</span> السيرفر مش بيعيد استخدام مساحة <span class="en" dir="ltr">Log</span> إلا بعد ما يتعمل <span class="en" dir="ltr">Log backup</span>. السجلات دي محتاجها عشان تقدر ترجع الـ <span class="en" dir="ltr">database</span> لأي لحظة زمنية. ولذلك <span class="en" dir="ltr">Checkpoint</span> لوحده مش بيفضّي <span class="en" dir="ltr">Log</span> في الوضع ده.</p>
+<p>ملحوظة دقيقة: قبل ما يتعمل أول <span class="en" dir="ltr">Full backup</span>، الـ <span class="en" dir="ltr">database</span> في وضع <span class="en" dir="ltr">Full</span> بتتصرف كأنها في وضع <span class="en" dir="ltr">Simple</span>. المشكلة بتبدأ بعد أول <span class="en" dir="ltr">Full backup</span> من غير <span class="en" dir="ltr">Log backup</span>.</p>
+<h3>حل تمرين 1</h3>
+<pre><code>CREATE DATABASE LibraryDb
+ON PRIMARY
+(
+    NAME = LibraryDb_data,
+    FILENAME = 'C:\SqlData\LibraryDb.mdf',
+    SIZE = 200MB,
+    FILEGROWTH = 100MB
+)
+LOG ON
+(
+    NAME = LibraryDb_log,
+    FILENAME = 'C:\SqlLogs\LibraryDb.ldf',
+    SIZE = 100MB,
+    FILEGROWTH = 50MB
+);
+GO
+SELECT name, type_desc, size * 8 / 1024 AS size_mb, growth, is_percent_growth
+FROM LibraryDb.sys.database_files;</code></pre>
+<ul>
+<li>لازم المجلدين موجودين فعلاً، وحساب خدمة <span class="en" dir="ltr">SQL Server</span> عنده صلاحية الكتابة عليهم.</li>
+<li>عمود <span class="en" dir="ltr">growth</span> بيعرض القيمة بالصفحات، وكل صفحة <span class="en" dir="ltr">8 KB</span>. يعني <span class="en" dir="ltr">100 MB</span> تظهر 12800.</li>
+<li>عمود <span class="en" dir="ltr">is_percent_growth</span> يساوي صفر، وده يعني إن النمو بقيمة ثابتة مش نسبة.</li>
+</ul>
+<h3>حل تمرين 2</h3>
+<p>الاستعلام اللي بيكشف سبب عدم إعادة استخدام المساحة:</p>
+<pre><code>SELECT name, recovery_model_desc, log_reuse_wait_desc
+FROM sys.databases
+WHERE name = 'Shop';</code></pre>
+<p>الأسباب المحتملة:</p>
+<ul>
+<li>القيمة <span class="en" dir="ltr">LOG_BACKUP</span> معناها إن الـ <span class="en" dir="ltr">database</span> في <span class="en" dir="ltr">Full recovery</span> ومفيش <span class="en" dir="ltr">Log backup</span> بيتعمل. الحل جدولة <span class="en" dir="ltr">Log backup</span> منتظم.</li>
+<li>القيمة <span class="en" dir="ltr">ACTIVE_TRANSACTION</span> معناها إن فيه <span class="en" dir="ltr">transaction</span> مفتوحة من فترة طويلة بتمسك <span class="en" dir="ltr">Log</span>. ممكن تلاقيها بالأمر الأول وتقرر هل تنهيها.</li>
+<li>القيمة <span class="en" dir="ltr">REPLICATION</span> أو <span class="en" dir="ltr">AVAILABILITY_REPLICA</span> معناها إن نسخة تانية لسه ما استهلكتش السجلات.</li>
+</ul>
+<pre><code>-- Take a log backup to allow log space reuse
+BACKUP LOG Shop TO DISK = 'D:\Backups\Shop_log.trn';
+
+-- Find the oldest active transaction
+DBCC OPENTRAN;</code></pre>
+<p>بعد ما المشكلة تتحل، المساحة بتبقى متاحة لإعادة الاستخدام لكن حجم الملف بيفضل <span class="en" dir="ltr">180 GB</span>. لو لازم تصغره، اعملها مرة واحدة بشكل مقصود ثم حدد حجم مناسب. وماتحولش الـ <span class="en" dir="ltr">database</span> إلى <span class="en" dir="ltr">Simple</span> بدون ما تفهم إنك بكده بتفقد إمكانية الاسترجاع لوقت معين.</p>
+<h3>مشاكل سكريبت الـ <span class="en" dir="ltr">AI</span></h3>
+<ul>
+<li>النمو بنسبة 10 في المية لملف البيانات وملف <span class="en" dir="ltr">Log</span>، وده بيكبّر الزيادة مع كبر الملف.</li>
+<li>الأحجام الابتدائية صغيرة جداً، <span class="en" dir="ltr">8 MB</span> للبيانات و<span class="en" dir="ltr">1 MB</span> للـ <span class="en" dir="ltr">Log</span>، فهيحصل نمو متكرر وكتير من الـ <span class="en" dir="ltr">VLFs</span>.</li>
+<li>ملف البيانات وملف <span class="en" dir="ltr">Log</span> على نفس المسار والقرص.</li>
+<li>تفعيل <span class="en" dir="ltr">Auto Shrink</span>، فالملف بيتقلص وبيكبر تاني بشكل متكرر.</li>
+<li>أمر <span class="en" dir="ltr">SHRINKDATABASE</span> في <span class="en" dir="ltr">job</span> ليلي، وده بيعمل <span class="en" dir="ltr">fragmentation</span> وبيستهلك <span class="en" dir="ltr">IO</span> من غير فايدة.</li>
+<li>الوضع <span class="en" dir="ltr">Full recovery</span> من غير أي خطة <span class="en" dir="ltr">Backup</span> أو <span class="en" dir="ltr">Log backup</span>، فالـ <span class="en" dir="ltr">Log</span> هيكبر بعد أول <span class="en" dir="ltr">Full backup</span>.</li>
+</ul>
+<p>نسخة محسّنة:</p>
+<pre><code>CREATE DATABASE ShopDb
+ON PRIMARY (NAME = ShopDb_data, FILENAME = 'D:\Data\ShopDb.mdf', SIZE = 1GB, FILEGROWTH = 256MB)
+LOG ON (NAME = ShopDb_log, FILENAME = 'E:\Logs\ShopDb.ldf', SIZE = 512MB, FILEGROWTH = 256MB);
+GO
+ALTER DATABASE ShopDb SET AUTO_SHRINK OFF;
+ALTER DATABASE ShopDb SET RECOVERY FULL;
+-- Schedule full, differential and log backups as a SQL Agent job</code></pre>
+<h3>إجابات الاختبار السريع</h3>
+<ul>
+<li>ملف <span class="en" dir="ltr">mdf</span> بيخزن البيانات والجداول والـ <span class="en" dir="ltr">indexes</span>. ملف <span class="en" dir="ltr">ldf</span> بيخزن سجل كل التعديلات، ويُستخدم في الاسترجاع بعد الانهيار وفي <span class="en" dir="ltr">Rollback</span>.</li>
+<li><span class="en" dir="ltr">Auto Shrink</span> بيقلص الملف ثم بيتكبر تاني عند الحاجة، وده بيعمل <span class="en" dir="ltr">fragmentation</span> وضغط على القرص وأداء غير متوقع. الأفضل تحدد الأحجام بنفسك.</li>
+<li>الـ <span class="en" dir="ltr">Foreign Key</span> بيتحط في جدول جانب المتعدد. لأن كل صف هناك بيشاور على أب واحد بالظبط، وعمود واحد يكفي لتخزين ده. لو وضعناه في جانب الواحد هنحتاج قيم متعددة في نفس الصف.</li>
+</ul>
+<h3>نموذج إجابة الإنترفيو</h3>
+<p><span class="en" dir="ltr">WAL</span> معناها إن أي تعديل بيتكتب في ملف <span class="en" dir="ltr">Log</span> أولاً، وبيتأكد السيرفر إنه وصل للقرص قبل ما يعتبر الـ <span class="en" dir="ltr">transaction</span> اتعمل لها <span class="en" dir="ltr">Commit</span>. صفحة البيانات نفسها بتفضل في الذاكرة، وبتتكتب في ملف البيانات لاحقاً عن طريق <span class="en" dir="ltr">Checkpoint</span>.</p>
+<p>لو السيرفر وقع، عند الإقلاع بيقرا <span class="en" dir="ltr">Log</span>. بيعيد التعديلات المعتمدة اللي ما وصلتش لملف البيانات، وبيلغي التعديلات غير المعتمدة.</p>
+<p>كده بنضمن <span class="en" dir="ltr">Durability</span> و<span class="en" dir="ltr">Atomicity</span>. وكمان الكتابة في <span class="en" dir="ltr">Log</span> تسلسلية، فهي أسرع من كتابة صفحات متفرقة في ملف البيانات.</p>
+<footer>الدرس الجاي: <span class="en" dir="ltr">Recovery Model</span> والـ <span class="en" dir="ltr">Backup</span>، وبعدها الـ <span class="en" dir="ltr">Comments</span> والـ <span class="en" dir="ltr">Data Types</span>. الكود من فهمي ولم أشغله هنا، جرّبه على <span class="en" dir="ltr">SQL Server</span>.</footer>
+</main>
+</body>
+</html>
